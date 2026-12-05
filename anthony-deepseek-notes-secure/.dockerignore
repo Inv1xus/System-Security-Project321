@@ -1,0 +1,15 @@
+node_modules
+.npm-cache
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+data
+tests
+README.md
+SECURITY.md
+compose.yaml
+npm-debug.log*
+.DS_Store
+coverage

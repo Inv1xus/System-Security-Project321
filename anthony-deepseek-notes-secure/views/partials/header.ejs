@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="description" content="A quiet, private place for your notes.">
+    <title><%= title %> · <%= siteName %></title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="shell header-inner">
+        <a class="brand" href="<%= user ? '/notes' : '/login' %>" aria-label="<%= siteName %> home">
+          <span class="brand-mark" aria-hidden="true">Q</span>
+          <span class="brand-copy">
+            <span class="brand-name"><%= siteName %></span>
+            <span class="brand-tagline">private by design</span>
+          </span>
+        </a>
+
+        <% if (user) { %>
+          <nav class="site-nav" aria-label="Account">
+            <span class="nav-email" title="<%= user.email %>"><%= user.email %></span>
+            <a class="button button-small button-ghost" href="/notes/new">New note</a>
+            <form class="inline-form" action="/logout" method="post">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button class="button button-small button-quiet" type="submit">Log out</button>
+            </form>
+          </nav>
+        <% } else { %>
+          <nav class="site-nav" aria-label="Account">
+            <a class="nav-link" href="/login">Log in</a>
+            <a class="button button-small" href="/signup">Create account</a>
+          </nav>
+        <% } %>
+      </div>
+    </header>
+
+    <main id="main" class="shell main-content">
+      <% if (notice) { %>
+        <p class="flash flash-success" role="status"><%= notice %></p>
+      <% } %>
+      <% if (error) { %>
+        <p class="flash flash-error" role="alert"><%= error %></p>
+      <% } %>

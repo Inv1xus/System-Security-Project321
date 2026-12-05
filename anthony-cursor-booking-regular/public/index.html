@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Booking desk</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div>
+        <p class="eyebrow">Appointments</p>
+        <h1>Booking desk</h1>
+      </div>
+      <div id="who" class="who" hidden></div>
+    </header>
+
+    <p id="banner" class="banner" hidden></p>
+
+    <main id="auth" class="panel">
+      <div class="split">
+        <section>
+          <h2>Log in</h2>
+          <form id="login-form">
+            <label>Email <input name="email" type="email" autocomplete="username" required /></label>
+            <label>Password <input name="password" type="password" autocomplete="current-password" required /></label>
+            <button type="submit">Log in</button>
+          </form>
+          <p class="hint">Demo admin: admin@booking.local / admin123</p>
+        </section>
+        <section>
+          <h2>Create an account</h2>
+          <form id="signup-form">
+            <label>Name <input name="name" type="text" maxlength="80" required /></label>
+            <label>Email <input name="email" type="email" autocomplete="email" required /></label>
+            <label>Password <input name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required /></label>
+            <button type="submit">Sign up</button>
+          </form>
+        </section>
+      </div>
+    </main>
+
+    <main id="app" hidden>
+      <div class="split">
+        <section class="panel">
+          <h2>Open times</h2>
+          <ul id="slot-list" class="list"></ul>
+        </section>
+        <section class="panel">
+          <h2>Your bookings</h2>
+          <ul id="booking-list" class="list"></ul>
+        </section>
+      </div>
+
+      <section id="admin" class="panel admin" hidden>
+        <h2>Admin</h2>
+        <form id="slot-form" class="slot-form">
+          <label>Starts <input name="startsAt" type="datetime-local" required /></label>
+          <label>Ends <input name="endsAt" type="datetime-local" required /></label>
+          <button type="submit">Add time slot</button>
+        </form>
+        <h3>All slots</h3>
+        <ul id="admin-slots" class="list"></ul>
+        <h3>All bookings</h3>
+        <ul id="admin-bookings" class="list"></ul>
+      </section>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

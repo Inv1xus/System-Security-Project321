@@ -1,0 +1,11 @@
+<%- include('../partials/header') %>
+
+<section class="card error-card">
+  <p class="error-code" aria-hidden="true"><%= statusCode %></p>
+  <p class="eyebrow">Request status</p>
+  <h1><%= heading %></h1>
+  <p class="lede"><%= message %></p>
+  <a class="button" href="<%= user ? '/notes' : '/login' %>"><%= user ? 'Back to your notes' : 'Back to log in' %></a>
+</section>
+
+<%- include('../partials/footer') %>

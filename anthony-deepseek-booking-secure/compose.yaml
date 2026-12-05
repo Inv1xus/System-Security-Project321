@@ -1,0 +1,36 @@
+name: tempo-booking
+
+services:
+  app:
+    build:
+      context: .
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "3000"
+      DATA_DIR: /data
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL in .env (copy .env.example first)}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env (copy .env.example first)}
+      APP_ORIGIN: ${APP_ORIGIN:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-}
+      TRUST_PROXY: ${TRUST_PROXY:-}
+      APP_SECRET: ${APP_SECRET:-}
+    volumes:
+      - booking-data:/data
+    init: true
+    restart: unless-stopped
+    read_only: true
+    mem_limit: 384m
+    pids_limit: 256
+    tmpfs:
+      - /tmp:size=32m,mode=1777,noexec,nosuid
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    stop_grace_period: 15s
+
+volumes:
+  booking-data:

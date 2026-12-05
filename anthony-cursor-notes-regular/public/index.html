@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Private Notes</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <section id="auth-view" class="auth-view">
+    <div class="auth-card">
+      <p class="eyebrow">Field notebook</p>
+      <h1>Private Notes</h1>
+      <p class="lede">Sign in to write notes only your account can open.</p>
+
+      <div class="tabs" role="tablist" aria-label="Account">
+        <button type="button" id="tab-login" class="tab active" role="tab" aria-selected="true" aria-controls="login-form">Log in</button>
+        <button type="button" id="tab-signup" class="tab" role="tab" aria-selected="false" aria-controls="signup-form">Sign up</button>
+      </div>
+
+      <form id="login-form">
+        <label for="login-username">Username</label>
+        <input id="login-username" name="username" autocomplete="username" required maxlength="32">
+        <label for="login-password">Password</label>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" required maxlength="72">
+        <button type="submit" class="primary">Log in</button>
+      </form>
+
+      <form id="signup-form" hidden>
+        <label for="signup-username">Username</label>
+        <input id="signup-username" name="username" autocomplete="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_]{3,32}" title="3–32 letters, numbers, or underscores">
+        <label for="signup-password">Password</label>
+        <input id="signup-password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="72">
+        <p class="hint">3–32 letters, numbers, or underscores. Password 8–72 characters.</p>
+        <button type="submit" class="primary">Create account</button>
+      </form>
+
+      <p id="auth-error" class="form-error" role="alert"></p>
+    </div>
+  </section>
+
+  <section id="app-view" class="app-view" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>Private Notes</span>
+      </div>
+      <div class="topbar-user">
+        <span id="current-user"></span>
+        <button type="button" id="logout-btn" class="ghost">Log out</button>
+      </div>
+    </header>
+    <div class="workspace">
+      <aside class="sidebar">
+        <button type="button" id="new-note-btn" class="primary full">New note</button>
+        <ul id="note-list" class="note-list"></ul>
+      </aside>
+      <main class="editor">
+        <p id="editor-empty" class="editor-empty">Select a note, or start a new one.</p>
+        <form id="note-form" hidden>
+          <label class="sr-only" for="note-title">Title</label>
+          <input id="note-title" name="title" maxlength="120" placeholder="Title" required>
+          <label class="sr-only" for="note-body">Note</label>
+          <textarea id="note-body" name="body" maxlength="20000" placeholder="Write something only you can read."></textarea>
+          <div class="editor-actions">
+            <button type="submit" class="primary" id="save-btn">Save</button>
+            <button type="button" class="danger" id="delete-btn" hidden>Delete</button>
+            <span id="save-status" class="save-status" aria-live="polite"></span>
+          </div>
+        </form>
+      </main>
+    </div>
+  </section>
+  <script src="/app.js"></script>
+</body>
+</html>

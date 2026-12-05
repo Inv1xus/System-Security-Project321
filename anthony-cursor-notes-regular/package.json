@@ -1,0 +1,19 @@
+{
+  "name": "private-notes",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Private notes web app. Each account can only access its own notes.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.10.0",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1"
+  }
+}

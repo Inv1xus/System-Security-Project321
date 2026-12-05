@@ -1,0 +1,26 @@
+<%- include('../partials/header') %>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="/notes">← All notes</a>
+</nav>
+
+<article class="card note-detail">
+  <header class="note-detail-header">
+    <div>
+      <p class="eyebrow">Note</p>
+      <h1><%= note.title %></h1>
+      <p class="meta">
+        Created <time datetime="<%= new Date(note.createdAt).toISOString() %>"><%= formatDate(note.createdAt) %></time>
+        · Updated <time datetime="<%= new Date(note.updatedAt).toISOString() %>"><%= formatDate(note.updatedAt) %></time>
+      </p>
+    </div>
+    <div class="note-actions">
+      <a class="button button-small" href="/notes/<%= note.id %>/edit">Edit</a>
+      <a class="button button-small button-danger-ghost" href="/notes/<%= note.id %>/delete">Delete</a>
+    </div>
+  </header>
+
+  <div class="note-body"><%= note.body %></div>
+</article>
+
+<%- include('../partials/footer') %>

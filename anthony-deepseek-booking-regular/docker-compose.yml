@@ -1,0 +1,21 @@
+services:
+  bookly:
+    build: .
+    container_name: bookly
+    init: true
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATA_DIR: /app/data
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
+      ADMIN_NAME: ${ADMIN_NAME:-Alex Morgan}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin12345}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    volumes:
+      - bookly-data:/app/data
+
+volumes:
+  bookly-data:

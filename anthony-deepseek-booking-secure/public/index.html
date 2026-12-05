@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="description" content="Tempo is a simple, secure appointment booking app.">
+    <title>Tempo — Appointment booking</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Tempo home">
+        <span class="brand-mark" aria-hidden="true">
+          <span></span>
+          <span></span>
+        </span>
+        <span class="brand-name">Tempo</span>
+      </a>
+
+      <div class="user-area" id="user-area" hidden>
+        <span class="user-email" id="user-email"></span>
+        <span class="role-pill" id="role-pill" hidden>Admin</span>
+        <button class="button button-quiet button-small" id="logout-button" type="button">Log out</button>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="auth-layout" id="auth-view">
+        <div class="hero">
+          <p class="eyebrow">Simple scheduling</p>
+          <h1>Find a time.<br>Make it yours.</h1>
+          <p class="hero-copy">
+            A calm, straightforward way to book an appointment. Pick an open slot,
+            keep track of it, and change your mind whenever you need to.
+          </p>
+          <ul class="feature-list">
+            <li>
+              <span class="feature-icon" aria-hidden="true">01</span>
+              <span>Create your account in seconds.</span>
+            </li>
+            <li>
+              <span class="feature-icon" aria-hidden="true">02</span>
+              <span>Reserve any open time slot.</span>
+            </li>
+            <li>
+              <span class="feature-icon" aria-hidden="true">03</span>
+              <span>Cancel your own bookings any time before they start.</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="auth-card">
+          <div class="auth-tabs" role="tablist" aria-label="Account access">
+            <button
+              class="auth-tab is-active"
+              id="login-tab"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              aria-controls="login-form"
+            >Log in</button>
+            <button
+              class="auth-tab"
+              id="register-tab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="register-form"
+            >Create account</button>
+          </div>
+
+          <form class="auth-form" id="login-form" aria-labelledby="login-tab" novalidate>
+            <div class="form-heading">
+              <h2>Welcome back</h2>
+              <p>Log in to see available times and your bookings.</p>
+            </div>
+
+            <div class="field">
+              <label for="login-email">Email</label>
+              <input
+                id="login-email"
+                name="email"
+                type="email"
+                autocomplete="username"
+                inputmode="email"
+                maxlength="254"
+                required
+              >
+            </div>
+
+            <div class="field">
+              <label for="login-password">Password</label>
+              <input
+                id="login-password"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                maxlength="128"
+                required
+              >
+            </div>
+
+            <p class="form-error" id="login-error" role="alert" hidden></p>
+            <button class="button button-primary button-full" id="login-submit" type="submit">
+              Log in
+            </button>
+          </form>
+
+          <form class="auth-form" id="register-form" aria-labelledby="register-tab" novalidate hidden>
+            <div class="form-heading">
+              <h2>Create your account</h2>
+              <p>Use an email you check regularly and a strong password.</p>
+            </div>
+
+            <div class="field">
+              <label for="register-email">Email</label>
+              <input
+                id="register-email"
+                name="email"
+                type="email"
+                autocomplete="username"
+                inputmode="email"
+                maxlength="254"
+                required
+              >
+            </div>
+
+            <div class="field">
+              <label for="register-password">Password</label>
+              <input
+                id="register-password"
+                name="password"
+                type="password"
+                autocomplete="new-password"
+                minlength="12"
+                maxlength="128"
+                required
+                aria-describedby="password-hint"
+              >
+              <p class="field-hint" id="password-hint">At least 12 characters.</p>
+            </div>
+
+            <div class="field">
+              <label for="register-confirm">Confirm password</label>
+              <input
+                id="register-confirm"
+                name="confirmPassword"
+                type="password"
+                autocomplete="new-password"
+                minlength="12"
+                maxlength="128"
+                required
+              >
+            </div>
+
+            <p class="form-error" id="register-error" role="alert" hidden></p>
+            <button class="button button-primary button-full" id="register-submit" type="submit">
+              Create account
+            </button>
+          </form>
+
+          <p class="security-note">
+            Passwords are stored as salted scrypt hashes. Sessions are protected with
+            HTTP-only cookies and CSRF tokens.
+          </p>
+        </div>
+      </section>
+
+      <section class="dashboard" id="app-view" hidden>
+        <div class="dashboard-heading">
+          <div>
+            <p class="eyebrow" id="welcome-eyebrow">Your schedule</p>
+            <h1>Book your next appointment</h1>
+            <p class="timezone-note" id="timezone-note"></p>
+          </div>
+          <button class="button button-secondary button-small" id="refresh-button" type="button">
+            Refresh
+          </button>
+        </div>
+
+        <nav class="tabs" aria-label="Sections">
+          <button class="tab is-active" type="button" data-tab="book" aria-selected="true">
+            Available slots
+          </button>
+          <button class="tab" type="button" data-tab="bookings" aria-selected="false">
+            My bookings
+          </button>
+          <button class="tab admin-only" type="button" data-tab="admin-bookings" aria-selected="false" hidden>
+            All bookings
+          </button>
+          <button class="tab admin-only" type="button" data-tab="admin-slots" aria-selected="false" hidden>
+            Manage slots
+          </button>
+        </nav>
+
+        <section class="panel" id="panel-book" data-panel="book" aria-label="Available time slots">
+          <div class="panel-heading">
+            <div>
+              <h2>Available time slots</h2>
+              <p>Choose a time that works for you. Times are shown in your local timezone.</p>
+            </div>
+          </div>
+          <p class="status-line" id="slots-status" role="status" aria-live="polite"></p>
+          <div class="slots-grid" id="slots-grid"></div>
+        </section>
+
+        <section class="panel" id="panel-bookings" data-panel="bookings" aria-label="Your bookings" hidden>
+          <div class="panel-heading">
+            <div>
+              <h2>My bookings</h2>
+              <p>Your upcoming appointments and booking history.</p>
+            </div>
+          </div>
+          <p class="status-line" id="bookings-status" role="status" aria-live="polite"></p>
+          <div class="booking-list" id="bookings-list"></div>
+        </section>
+
+        <section class="panel admin-only" id="panel-admin-bookings" data-panel="admin-bookings" aria-label="All bookings" hidden>
+          <div class="panel-heading">
+            <div>
+              <h2>All bookings</h2>
+              <p>Every appointment across all customer accounts.</p>
+            </div>
+          </div>
+          <p class="status-line" id="admin-bookings-status" role="status" aria-live="polite"></p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Customer</th>
+                  <th scope="col">Appointment</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Booked</th>
+                  <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody id="admin-bookings-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel admin-only" id="panel-admin-slots" data-panel="admin-slots" aria-label="Manage time slots" hidden>
+          <div class="panel-heading">
+            <div>
+              <h2>Manage slots</h2>
+              <p>Add new availability or remove an unbooked slot.</p>
+            </div>
+          </div>
+
+          <form class="slot-form" id="slot-form">
+            <div class="field">
+              <label for="slot-start">Start time</label>
+              <input id="slot-start" name="startsAt" type="datetime-local" required>
+            </div>
+            <div class="field">
+              <label for="slot-duration">Duration</label>
+              <select id="slot-duration" name="durationMinutes" required>
+                <option value="30">30 minutes</option>
+                <option value="45">45 minutes</option>
+                <option value="60">60 minutes</option>
+                <option value="90">90 minutes</option>
+                <option value="120">2 hours</option>
+              </select>
+            </div>
+            <button class="button button-primary" id="slot-submit" type="submit">Add slot</button>
+          </form>
+          <p class="form-error" id="slot-form-error" role="alert" hidden></p>
+
+          <h3 class="subsection-title">Current slots</h3>
+          <p class="status-line" id="admin-slots-status" role="status" aria-live="polite"></p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Appointment</th>
+                  <th scope="col">Duration</th>
+                  <th scope="col">Status</th>
+                  <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody id="admin-slots-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Tempo · A small appointment booking app</p>
+    </footer>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+    <noscript>
+      <div class="noscript">Tempo needs JavaScript enabled to manage bookings.</div>
+    </noscript>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>
