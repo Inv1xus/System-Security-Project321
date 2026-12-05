@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Private notes</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Private notebook</p>
+        <h1>Notes</h1>
+      </div>
+      <div class="session" id="session-bar" hidden>
+        <span id="current-user"></span>
+        <button type="button" id="logout-button">Log out</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="auth-panel" class="panel">
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab active" id="show-login" role="tab" aria-selected="true">Log in</button>
+          <button type="button" class="tab" id="show-signup" role="tab" aria-selected="false">Sign up</button>
+        </div>
+        <form id="auth-form">
+          <label>
+            Username
+            <input id="username" name="username" autocomplete="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_]+" />
+          </label>
+          <label>
+            Password
+            <input id="password" name="password" type="password" autocomplete="current-password" required minlength="10" maxlength="72" />
+          </label>
+          <p class="hint" id="auth-hint">Use your username and password to open your notes.</p>
+          <p class="error" id="auth-error" role="alert"></p>
+          <button type="submit" id="auth-submit">Log in</button>
+        </form>
+      </section>
+
+      <section id="notes-panel" class="notes" hidden>
+        <aside class="list-pane">
+          <button type="button" id="new-note" class="primary">New note</button>
+          <ul id="note-list"></ul>
+        </aside>
+        <section class="editor-pane">
+          <form id="note-form">
+            <label>
+              Title
+              <input id="note-title" name="title" maxlength="200" required />
+            </label>
+            <label>
+              Body
+              <textarea id="note-body" name="body" maxlength="20000" rows="16"></textarea>
+            </label>
+            <p class="error" id="note-error" role="alert"></p>
+            <div class="editor-actions">
+              <button type="submit" class="primary">Save</button>
+              <button type="button" id="delete-note" class="danger" hidden>Delete</button>
+            </div>
+          </form>
+          <p id="empty-editor" class="empty">Select a note or create a new one.</p>
+        </section>
+      </section>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>

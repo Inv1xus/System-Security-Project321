@@ -1,0 +1,54 @@
+<%- include('../partials/header') %>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="/notes">← All notes</a>
+</nav>
+
+<section class="page-heading page-heading-compact">
+  <div>
+    <p class="eyebrow">Editor</p>
+    <h1><%= heading %></h1>
+    <% if (note.updatedAt) { %>
+      <p class="meta">Last updated <time datetime="<%= new Date(note.updatedAt).toISOString() %>"><%= formatDate(note.updatedAt) %></time></p>
+    <% } %>
+  </div>
+</section>
+
+<section class="card editor-card">
+  <form class="stack" action="<%= formAction %>" method="post" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+    <div class="field">
+      <label for="title">Title</label>
+      <input
+        id="title"
+        name="title"
+        type="text"
+        value="<%= note.title %>"
+        maxlength="200"
+        autocomplete="off"
+        required
+      >
+      <p class="field-hint">Up to 200 characters.</p>
+    </div>
+
+    <div class="field">
+      <label for="body">Note</label>
+      <textarea
+        id="body"
+        name="body"
+        rows="18"
+        maxlength="20000"
+        required
+      ><%= note.body %></textarea>
+      <p class="field-hint">Up to 20,000 characters. Line breaks are preserved.</p>
+    </div>
+
+    <div class="form-actions">
+      <button class="button" type="submit"><%= submitLabel %></button>
+      <a class="button button-ghost" href="<%= note.id ? `/notes/${note.id}` : '/notes' %>">Cancel</a>
+    </div>
+  </form>
+</section>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,21 @@
+<%- include('../partials/header') %>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="/notes/<%= note.id %>">← Back to note</a>
+</nav>
+
+<section class="card danger-card">
+  <p class="eyebrow">Permanent action</p>
+  <h1>Delete this note?</h1>
+  <p class="lede">
+    “<strong><%= note.title %></strong>” will be permanently deleted. This cannot be undone.
+  </p>
+
+  <form class="form-actions" action="/notes/<%= note.id %>/delete" method="post">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button class="button button-danger" type="submit">Delete note</button>
+    <a class="button button-ghost" href="/notes/<%= note.id %>">Cancel</a>
+  </form>
+</section>
+
+<%- include('../partials/footer') %>

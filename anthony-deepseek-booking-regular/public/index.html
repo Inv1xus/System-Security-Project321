@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Bookly is a simple appointment booking app. Browse open times, reserve a slot, and manage your bookings.">
+    <title>Bookly — Appointment booking</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <div class="background-art" aria-hidden="true">
+      <span class="orb orb-one"></span>
+      <span class="orb orb-two"></span>
+      <span class="grid-fade"></span>
+    </div>
+
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="/" aria-label="Bookly home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" role="img">
+              <path d="M7 3v3M17 3v3M4.5 9.5h15M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+              <path d="m9 15 2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="brand-name">Bookly</span>
+        </a>
+
+        <div class="header-actions">
+          <span class="header-note" id="headerNote">Appointments, without the back-and-forth.</span>
+          <div class="user-menu" id="userMenu" hidden>
+            <span class="user-avatar" id="userAvatar" aria-hidden="true">?</span>
+            <span class="user-meta">
+              <strong id="userName"></strong>
+              <span id="userRole"></span>
+            </span>
+            <button class="btn btn-ghost btn-small" id="logoutBtn" type="button">Sign out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="auth-layout" id="loggedOutView" aria-labelledby="welcomeTitle">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-dot"></span>Scheduling, simplified</p>
+          <h1 id="welcomeTitle">Make time for what <em>matters.</em></h1>
+          <p class="hero-lede">
+            Browse open appointments, reserve the time that suits you, and manage
+            everything from one calm little place.
+          </p>
+
+          <div class="public-availability" aria-labelledby="nextAvailableTitle">
+            <div class="public-availability-head">
+              <span class="live-dot" aria-hidden="true"></span>
+              <span id="nextAvailableTitle">Next available</span>
+            </div>
+            <div class="public-slots" id="publicSlots">
+              <span class="public-slots-loading">Checking the calendar…</span>
+            </div>
+            <p class="public-availability-note">Sign in to reserve one of these times.</p>
+          </div>
+
+          <ul class="feature-list">
+            <li>Live availability, always up to date</li>
+            <li>Book or cancel in a couple of clicks</li>
+            <li>Private account, private bookings</li>
+          </ul>
+        </div>
+
+        <div class="auth-card">
+          <div class="auth-card-heading">
+            <span class="auth-card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M12 3.5 4.5 7v5.2c0 4.2 3.1 7.2 7.5 8.3 4.4-1.1 7.5-4.1 7.5-8.3V7L12 3.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                <path d="m9 12 2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <div>
+              <p class="card-kicker">Your account</p>
+              <h2>Welcome to Bookly</h2>
+            </div>
+          </div>
+
+          <div class="auth-tabs" role="tablist" aria-label="Account access">
+            <button class="auth-tab is-active" id="signinTab" type="button" role="tab" aria-selected="true" aria-controls="authForm" data-mode="signin">Sign in</button>
+            <button class="auth-tab" id="signupTab" type="button" role="tab" aria-selected="false" aria-controls="authForm" data-mode="signup">Create account</button>
+          </div>
+
+          <form class="auth-form" id="authForm" novalidate>
+            <div class="field" id="nameField" hidden>
+              <label for="authName">Full name</label>
+              <input id="authName" name="name" type="text" autocomplete="name" placeholder="Jamie Rivera" maxlength="80">
+            </div>
+            <div class="field">
+              <label for="authEmail">Email address</label>
+              <input id="authEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" maxlength="254" required>
+            </div>
+            <div class="field">
+              <div class="label-row">
+                <label for="authPassword">Password</label>
+                <span class="field-hint" id="passwordHint">At least 8 characters</span>
+              </div>
+              <input id="authPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" minlength="8" maxlength="72" required>
+            </div>
+            <p class="form-error" id="authError" role="alert" hidden></p>
+            <button class="btn btn-primary btn-block" id="authSubmit" type="submit">Sign in</button>
+          </form>
+
+          <p class="auth-foot" id="authHint">New to Bookly? Choose <strong>Create account</strong> above.</p>
+        </div>
+      </section>
+
+      <section class="dashboard" id="appView" hidden aria-labelledby="welcomeHeading">
+        <div class="dashboard-head">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-dot"></span>Your schedule</p>
+            <h1 id="welcomeHeading">Welcome back.</h1>
+            <p class="dashboard-lede" id="userSubline">Pick a time that works for you.</p>
+          </div>
+          <button class="btn btn-secondary" id="refreshBtn" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Refresh
+          </button>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card stat-accent">
+            <span class="stat-label">Open times</span>
+            <strong class="stat-value" id="openSlotCount">0</strong>
+            <span class="stat-note">Ready to book</span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Your upcoming</span>
+            <strong class="stat-value" id="myUpcomingCount">0</strong>
+            <span class="stat-note">Confirmed appointments</span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Local time zone</span>
+            <strong class="stat-value stat-value-small" id="timezoneName">Local time</strong>
+            <span class="stat-note">All times shown in your zone</span>
+          </article>
+        </div>
+
+        <div class="content-grid">
+          <section class="panel" aria-labelledby="availableTitle">
+            <div class="panel-heading">
+              <div>
+                <p class="panel-kicker">Availability</p>
+                <h2 id="availableTitle">Choose a time</h2>
+              </div>
+              <span class="subtle" id="availableUpdated"></span>
+            </div>
+            <div class="slot-list" id="availableList" aria-live="polite">
+              <div class="empty-state"><span class="loader" aria-hidden="true"></span><p>Loading open times…</p></div>
+            </div>
+          </section>
+
+          <section class="panel" aria-labelledby="myBookingsTitle">
+            <div class="panel-heading">
+              <div>
+                <p class="panel-kicker">Your calendar</p>
+                <h2 id="myBookingsTitle">My bookings</h2>
+              </div>
+              <span class="badge" id="myBookingCount">0</span>
+            </div>
+            <div class="booking-list" id="myBookingsList" aria-live="polite">
+              <div class="empty-state"><span class="loader" aria-hidden="true"></span><p>Loading your bookings…</p></div>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel admin-panel" id="adminPanel" hidden aria-labelledby="adminTitle">
+          <div class="admin-heading">
+            <div class="panel-heading">
+              <div>
+                <p class="panel-kicker">Administrator</p>
+                <h2 id="adminTitle">Manage the schedule</h2>
+              </div>
+            </div>
+            <span class="admin-badge">Admin access</span>
+          </div>
+
+          <form class="add-slot-form" id="addSlotForm" novalidate>
+            <div class="field">
+              <label for="slotDate">Date</label>
+              <input id="slotDate" name="date" type="date" required>
+            </div>
+            <div class="field">
+              <label for="slotTime">Start time</label>
+              <input id="slotTime" name="time" type="time" step="900" value="10:00" required>
+            </div>
+            <div class="field">
+              <label for="slotDuration">Duration</label>
+              <select id="slotDuration" name="duration">
+                <option value="15">15 minutes</option>
+                <option value="30" selected>30 minutes</option>
+                <option value="45">45 minutes</option>
+                <option value="60">1 hour</option>
+                <option value="90">1 hour 30 minutes</option>
+                <option value="120">2 hours</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" id="addSlotBtn" type="submit">Add slot</button>
+          </form>
+          <p class="form-error" id="slotFormError" role="alert" hidden></p>
+          <p class="admin-summary" id="adminSummary"></p>
+
+          <div class="admin-columns">
+            <div class="admin-column">
+              <div class="admin-column-heading">
+                <h3>Upcoming slots</h3>
+                <span class="subtle">Remove an unbooked time</span>
+              </div>
+              <div class="admin-slot-list" id="adminSlotsList" aria-live="polite"></div>
+            </div>
+            <div class="admin-column">
+              <div class="admin-column-heading">
+                <h3>All bookings</h3>
+                <span class="subtle">Newest schedule first</span>
+              </div>
+              <div class="table-wrap" id="adminBookingsList" aria-live="polite"></div>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>Bookly</span>
+      <span class="footer-dot" aria-hidden="true"></span>
+      <span>Simple appointment scheduling</span>
+    </footer>
+
+    <dialog class="confirm-dialog" id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+      <form method="dialog">
+        <span class="dialog-mark" aria-hidden="true">!</span>
+        <h2 id="confirmTitle">Are you sure?</h2>
+        <p id="confirmMessage"></p>
+        <div class="dialog-actions">
+          <button class="btn btn-secondary" id="confirmCancel" type="submit" value="cancel">Never mind</button>
+          <button class="btn btn-primary" id="confirmOk" type="submit" value="confirm">Confirm</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+      <span class="toast-dot" aria-hidden="true"></span>
+      <span id="toastText"></span>
+    </div>
+
+    <noscript>
+      <div class="noscript-note">Bookly needs JavaScript enabled to show availability and manage bookings.</div>
+    </noscript>
+  </body>
+</html>

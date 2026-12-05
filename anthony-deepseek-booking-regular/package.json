@@ -1,0 +1,21 @@
+{
+  "name": "bookly-appointment-booking",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A small appointment booking app with user accounts, bookings, and an admin schedule manager.",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "better-sqlite3": "^11.10.0",
+    "cookie-parser": "^1.4.7",
+    "express": "^4.21.2",
+    "helmet": "^8.1.0"
+  }
+}

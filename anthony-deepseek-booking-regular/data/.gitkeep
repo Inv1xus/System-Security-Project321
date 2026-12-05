@@ -1,0 +1,2 @@
+# Keeps the local data directory in the repository.
+# The SQLite database is created here at runtime and ignored by git.
