@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Lumen Desk</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <div>
+        <p class="eyebrow">Appointment desk</p>
+        <h1>Lumen Desk</h1>
+      </div>
+    </div>
+    <div class="account" id="account" hidden>
+      <p id="account-label"></p>
+      <button type="button" id="logout-button">Log out</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <section id="auth-panel" class="panel">
+      <div class="tabs" role="tablist" aria-label="Account">
+        <button type="button" id="show-login" role="tab" aria-selected="true" aria-controls="login-form">Log in</button>
+        <button type="button" id="show-signup" role="tab" aria-selected="false" aria-controls="signup-form">Sign up</button>
+      </div>
+
+      <form id="login-form">
+        <h2>Welcome back</h2>
+        <label for="login-email">Email</label>
+        <input id="login-email" name="email" type="email" autocomplete="username" maxlength="254" required>
+        <label for="login-password">Password</label>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" minlength="12" maxlength="72" required>
+        <button type="submit">Log in</button>
+      </form>
+
+      <form id="signup-form" hidden>
+        <h2>Create an account</h2>
+        <label for="signup-email">Email</label>
+        <input id="signup-email" name="email" type="email" autocomplete="username" maxlength="254" required>
+        <label for="signup-password">Password</label>
+        <input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+        <p class="hint">Use 12 to 72 characters. Signup always creates a regular user.</p>
+        <button type="submit">Create account</button>
+      </form>
+    </section>
+
+    <section id="app-panel" class="workspace" hidden>
+      <section class="panel" aria-labelledby="slots-heading">
+        <div class="panel-head">
+          <h2 id="slots-heading">Open times</h2>
+          <button type="button" id="refresh-button" class="ghost">Refresh</button>
+        </div>
+        <ul id="slot-list" class="list"></ul>
+      </section>
+
+      <section class="panel" aria-labelledby="bookings-heading">
+        <h2 id="bookings-heading">Your bookings</h2>
+        <ul id="booking-list" class="list"></ul>
+      </section>
+
+      <section id="admin-panel" class="panel admin" hidden aria-labelledby="admin-heading">
+        <h2 id="admin-heading">Desk admin</h2>
+        <form id="slot-form" class="slot-form">
+          <div>
+            <label for="slot-start">Add a time</label>
+            <input id="slot-start" name="startsAt" type="datetime-local" required>
+            <p class="hint">Shown to you in local time and stored in UTC. Booked times stay until the guest cancels.</p>
+          </div>
+          <button type="submit">Add time</button>
+        </form>
+        <h3>All bookings</h3>
+        <ul id="admin-booking-list" class="list"></ul>
+      </section>
+    </section>
+  </main>
+
+  <footer>
+    <p>One appointment per open time. You can cancel only your own bookings.</p>
+  </footer>
+  <noscript><p class="noscript">Lumen Desk needs JavaScript to book appointments.</p></noscript>
+  <script src="/app.js" defer></script>
+</body>
+</html>

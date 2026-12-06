@@ -1,0 +1,22 @@
+{
+  "name": "tempo-booking",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A small, production-minded appointment booking app built with Express and SQLite.",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20 <25"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "NODE_ENV=development node --watch src/server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "better-sqlite3": "12.4.1",
+    "express": "5.3.0",
+    "express-rate-limit": "8.7.5",
+    "helmet": "8.3.0"
+  },
+  "license": "UNLICENSED"
+}

@@ -1,0 +1,21 @@
+name: lumen-notes
+
+services:
+  app:
+    build:
+      context: .
+    image: lumen-notes:latest
+    init: true
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DATA_DIR: /app/data
+    volumes:
+      - lumen-notes-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  lumen-notes-data:
+    name: lumen-notes-data

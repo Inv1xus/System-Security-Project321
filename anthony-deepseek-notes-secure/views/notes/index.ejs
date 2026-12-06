@@ -1,0 +1,60 @@
+<%- include('../partials/header') %>
+
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">Your private space</p>
+    <h1>Your notes</h1>
+    <p class="lede">
+      <% if (total === 0) { %>
+        Everything you write here is visible only to you.
+      <% } else { %>
+        <%= total %> <%= total === 1 ? 'note' : 'notes' %>, visible only to you.
+      <% } %>
+    </p>
+  </div>
+  <a class="button" href="/notes/new">New note</a>
+</section>
+
+<% if (notes.length === 0) { %>
+  <section class="card empty-state">
+    <span class="empty-mark" aria-hidden="true">✎</span>
+    <h2>A blank page is a good start</h2>
+    <p>Capture a thought, a list, or something you want to remember. Only your account can see it.</p>
+    <a class="button" href="/notes/new">Write your first note</a>
+  </section>
+<% } else { %>
+  <section class="note-grid" aria-label="Your notes">
+    <% notes.forEach((note) => { %>
+      <article class="note-card">
+        <a class="note-card-link" href="/notes/<%= note.id %>">
+          <h2><%= note.title %></h2>
+          <p class="note-excerpt"><%= note.excerpt || 'No additional text.' %></p>
+        </a>
+        <p class="meta">
+          Updated
+          <time datetime="<%= new Date(note.updatedAt).toISOString() %>"><%= formatDate(note.updatedAt) %></time>
+        </p>
+      </article>
+    <% }) %>
+  </section>
+
+  <% if (totalPages > 1) { %>
+    <nav class="pagination" aria-label="Notes pages">
+      <% if (page > 1) { %>
+        <a class="button button-small button-ghost" href="/notes?page=<%= page - 1 %>" rel="prev">← Previous</a>
+      <% } else { %>
+        <span class="pagination-spacer"></span>
+      <% } %>
+
+      <span class="pagination-status">Page <%= page %> of <%= totalPages %></span>
+
+      <% if (page < totalPages) { %>
+        <a class="button button-small button-ghost" href="/notes?page=<%= page + 1 %>" rel="next">Next →</a>
+      <% } else { %>
+        <span class="pagination-spacer"></span>
+      <% } %>
+    </nav>
+  <% } %>
+<% } %>
+
+<%- include('../partials/footer') %>

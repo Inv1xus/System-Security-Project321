@@ -1,0 +1,71 @@
+<%- include('../partials/header') %>
+
+<section class="auth-layout">
+  <div class="auth-intro">
+    <p class="eyebrow">A quieter corner of the web</p>
+    <h1>Make room<br>for your thoughts.</h1>
+    <p class="lede">Create a private notebook that belongs to you alone. Your account is protected with a modern password hash and a server-side session.</p>
+    <ul class="feature-list">
+      <li>Your own notes, always isolated by account</li>
+      <li>Simple pages that work without JavaScript</li>
+      <li>No ads, analytics, or third-party requests</li>
+    </ul>
+  </div>
+
+  <div class="card auth-card">
+    <p class="eyebrow">Get started</p>
+    <h2>Create account</h2>
+    <p class="card-lede">Use at least 12 characters for your password.</p>
+
+    <form class="stack" action="/signup" method="post" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+      <div class="field">
+        <label for="email">Email address</label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          value="<%= email %>"
+          autocomplete="email"
+          inputmode="email"
+          maxlength="254"
+          required
+        >
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autocomplete="new-password"
+          minlength="12"
+          maxlength="128"
+          required
+        >
+        <p class="field-hint">12–128 characters. A long passphrase works well.</p>
+      </div>
+
+      <div class="field">
+        <label for="confirmPassword">Confirm password</label>
+        <input
+          id="confirmPassword"
+          name="confirmPassword"
+          type="password"
+          autocomplete="new-password"
+          minlength="12"
+          maxlength="128"
+          required
+        >
+      </div>
+
+      <button class="button button-block" type="submit">Create account</button>
+    </form>
+
+    <p class="form-note">Already have an account? <a href="/login">Log in</a>.</p>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

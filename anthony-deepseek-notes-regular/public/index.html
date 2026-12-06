@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta
+      name="description"
+      content="Lumen is a quiet, private place for your notes. Your account and notes are visible only to you."
+    >
+    <title>Lumen — Private notes</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <noscript>
+      <div class="noscript">Lumen needs JavaScript enabled to work.</div>
+    </noscript>
+
+    <div class="boot-screen" id="boot-screen">
+      <div class="boot-mark brand-mark" aria-hidden="true"><span></span></div>
+      <p>Opening your space…</p>
+    </div>
+
+    <section class="auth-layout" id="auth-view" aria-labelledby="auth-heading">
+      <div class="auth-visual">
+        <a class="brand brand-light" href="/" aria-label="Lumen home">
+          <span class="brand-mark" aria-hidden="true"><span></span></span>
+          <span class="brand-name">Lumen</span>
+        </a>
+
+        <div class="auth-visual-copy">
+          <p class="eyebrow eyebrow-light">Private notes, by default</p>
+          <h1 id="auth-heading">Every thought,<br><em>kept between us.</em></h1>
+          <p class="auth-lede">
+            A quiet place to capture ideas, plans, and pieces of your day.
+            No feeds, no noise, no audience.
+          </p>
+        </div>
+
+        <ul class="auth-points">
+          <li>
+            <span class="point-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                <rect x="5" y="10" width="14" height="10" rx="2.5"></rect>
+                <path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"></path>
+              </svg>
+            </span>
+            <span>
+              <strong>Private to your account</strong>
+              <small>No other account can view your notes.</small>
+            </span>
+          </li>
+          <li>
+            <span class="point-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"></path>
+                <path d="m5 7 7 5 7-5"></path>
+              </svg>
+            </span>
+            <span>
+              <strong>Simple email sign-in</strong>
+              <small>A private password and a secure browser session.</small>
+            </span>
+          </li>
+          <li>
+            <span class="point-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                <path d="M12 3.5 19 6v5.2c0 4.4-2.8 7.7-7 9.3-4.2-1.6-7-4.9-7-9.3V6z"></path>
+                <path d="m9 12 2 2 4-4.5"></path>
+              </svg>
+            </span>
+            <span>
+              <strong>Built to keep your words yours</strong>
+              <small>Hashed passwords and tightly scoped note access.</small>
+            </span>
+          </li>
+        </ul>
+
+        <p class="auth-visual-foot">
+          <span class="status-dot" aria-hidden="true"></span>
+          No ads. No tracking. No sharing.
+        </p>
+      </div>
+
+      <div class="auth-panel">
+        <div class="auth-card">
+          <div class="auth-card-head">
+            <p class="eyebrow">Welcome</p>
+            <h2 id="auth-title">Sign in to Lumen</h2>
+            <p id="auth-subtitle">Pick up where you left off.</p>
+          </div>
+
+          <div class="auth-tabs" role="tablist" aria-label="Account access">
+            <button
+              class="auth-tab"
+              id="tab-login"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              aria-controls="login-panel"
+            >
+              Sign in
+            </button>
+            <button
+              class="auth-tab"
+              id="tab-signup"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="signup-panel"
+              tabindex="-1"
+            >
+              Create account
+            </button>
+          </div>
+
+          <div class="auth-notice" id="auth-notice" role="status" hidden></div>
+
+          <div id="login-panel" role="tabpanel" aria-labelledby="tab-login">
+            <form id="login-form" class="auth-form" method="post" action="/api/auth/login" novalidate>
+              <label class="field">
+                <span>Email</span>
+                <input
+                  id="login-email"
+                  name="email"
+                  type="email"
+                  inputmode="email"
+                  autocomplete="email"
+                  maxlength="254"
+                  placeholder="you@example.com"
+                  required
+                >
+              </label>
+
+              <label class="field">
+                <span>Password</span>
+                <input
+                  id="login-password"
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
+                  minlength="8"
+                  maxlength="72"
+                  placeholder="Your password"
+                  required
+                >
+              </label>
+
+              <p class="form-error" id="login-error" role="alert" hidden></p>
+
+              <button class="btn btn-primary btn-wide" id="login-submit" type="submit">
+                <span>Sign in</span>
+                <span class="btn-arrow" aria-hidden="true">→</span>
+              </button>
+            </form>
+          </div>
+
+          <div id="signup-panel" role="tabpanel" aria-labelledby="tab-signup" hidden>
+            <form id="signup-form" class="auth-form" method="post" action="/api/auth/signup" novalidate>
+              <label class="field">
+                <span>Email</span>
+                <input
+                  id="signup-email"
+                  name="email"
+                  type="email"
+                  inputmode="email"
+                  autocomplete="email"
+                  maxlength="254"
+                  placeholder="you@example.com"
+                  required
+                >
+              </label>
+
+              <label class="field">
+                <span>Password</span>
+                <input
+                  id="signup-password"
+                  name="password"
+                  type="password"
+                  autocomplete="new-password"
+                  minlength="8"
+                  maxlength="72"
+                  placeholder="At least 8 characters"
+                  required
+                >
+                <small class="field-hint">Use at least 8 characters. Longer is better.</small>
+              </label>
+
+              <label class="field">
+                <span>Confirm password</span>
+                <input
+                  id="signup-confirm"
+                  name="confirmPassword"
+                  type="password"
+                  autocomplete="new-password"
+                  minlength="8"
+                  maxlength="72"
+                  placeholder="Repeat your password"
+                  required
+                >
+              </label>
+
+              <p class="form-error" id="signup-error" role="alert" hidden></p>
+
+              <button class="btn btn-primary btn-wide" id="signup-submit" type="submit">
+                <span>Create my account</span>
+                <span class="btn-arrow" aria-hidden="true">→</span>
+              </button>
+            </form>
+          </div>
+
+          <p class="auth-fineprint">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <rect x="5" y="10" width="14" height="10" rx="2.5"></rect>
+              <path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"></path>
+            </svg>
+            Your password is hashed. Your notes stay private to your account.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="workspace" id="notes-view" aria-label="Notes workspace" hidden>
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Lumen home">
+          <span class="brand-mark" aria-hidden="true"><span></span></span>
+          <span class="brand-name">Lumen</span>
+        </a>
+
+        <div class="topbar-right">
+          <span class="user-email" id="user-email"></span>
+          <button class="btn btn-quiet btn-small" id="logout-button" type="button">
+            Sign out
+          </button>
+        </div>
+      </header>
+
+      <div class="workspace-body">
+        <aside class="sidebar" aria-label="Note library">
+          <div class="sidebar-head">
+            <div>
+              <p class="eyebrow">Library</p>
+              <h1>Your notes</h1>
+            </div>
+            <button
+              class="btn btn-primary btn-new"
+              id="new-note-button"
+              type="button"
+              aria-label="Create a new note"
+            >
+              <span aria-hidden="true">+</span>
+              <span class="btn-new-label">New note</span>
+            </button>
+          </div>
+
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="11" cy="11" r="6.5"></circle>
+              <path d="m16 16 4 4"></path>
+            </svg>
+            <input
+              id="note-search"
+              type="search"
+              placeholder="Search your notes"
+              autocomplete="off"
+              aria-label="Search notes"
+            >
+          </div>
+
+          <div class="note-list-wrap">
+            <div class="note-list" id="note-list" role="list"></div>
+
+            <div class="notes-empty" id="notes-empty" hidden>
+              <span class="empty-orbit" aria-hidden="true"><span></span></span>
+              <p class="notes-empty-title" id="empty-title">Nothing here yet</p>
+              <p class="notes-empty-copy" id="empty-copy">
+                Start with a thought, a list, or something you don't want to forget.
+              </p>
+              <button class="btn btn-secondary btn-small" id="empty-new-note" type="button">
+                Create a note
+              </button>
+            </div>
+          </div>
+
+          <div class="sidebar-foot">
+            <span id="note-count">0 notes</span>
+            <span class="privacy-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="5" y="10" width="14" height="10" rx="2.5"></rect>
+                <path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"></path>
+              </svg>
+              Private
+            </span>
+          </div>
+        </aside>
+
+        <main class="editor-pane" id="editor-pane">
+          <div class="editor-empty" id="editor-empty">
+            <div class="empty-art" aria-hidden="true">
+              <span class="empty-art-sheet"></span>
+              <span class="empty-art-sheet empty-art-sheet-back"></span>
+              <span class="empty-art-line"></span>
+              <span class="empty-art-line empty-art-line-short"></span>
+            </div>
+            <p class="eyebrow">Your space</p>
+            <h2>Pick up where you left off.</h2>
+            <p>Choose a note from the library, or begin something new.</p>
+            <button class="btn btn-primary" id="empty-create-button" type="button">
+              Write a new note
+            </button>
+          </div>
+
+          <section class="editor" id="editor" aria-label="Note editor" hidden>
+            <header class="editor-bar">
+              <button class="btn btn-quiet back-button" id="back-button" type="button">
+                <span aria-hidden="true">←</span>
+                All notes
+              </button>
+
+              <div class="editor-state" id="save-state" role="status" aria-live="polite">
+                Not saved
+              </div>
+
+              <div class="editor-actions">
+                <button class="btn btn-danger-quiet" id="delete-note-button" type="button">
+                  Delete
+                </button>
+                <button class="btn btn-primary" id="save-note-button" type="button">
+                  Save note
+                </button>
+              </div>
+            </header>
+
+            <div class="editor-scroll">
+              <div class="editor-inner">
+                <label class="sr-only" for="note-title">Note title</label>
+                <input
+                  class="note-title"
+                  id="note-title"
+                  type="text"
+                  maxlength="200"
+                  placeholder="Untitled note"
+                  autocomplete="off"
+                  spellcheck="true"
+                >
+                <p class="editor-meta" id="editor-meta">New note</p>
+                <label class="sr-only" for="note-body">Note body</label>
+                <textarea
+                  class="note-body"
+                  id="note-body"
+                  maxlength="100000"
+                  placeholder="Start writing…"
+                  spellcheck="true"
+                ></textarea>
+              </div>
+            </div>
+
+            <footer class="editor-foot">
+              <span id="word-count">0 words</span>
+              <span class="editor-hint">⌘S / Ctrl+S to save</span>
+            </footer>
+          </section>
+        </main>
+      </div>
+
+      <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+    </section>
+  </body>
+</html>

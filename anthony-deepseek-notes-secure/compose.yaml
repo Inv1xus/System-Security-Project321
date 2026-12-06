@@ -1,0 +1,36 @@
+name: quiet-notes
+
+services:
+  app:
+    build:
+      context: .
+    image: quiet-notes:1.0.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/notes.db
+      SESSION_TTL_HOURS: "168"
+      COOKIE_SECURE: auto
+      # Assumes one trusted reverse-proxy hop. Set false only for direct exposure.
+      TRUST_PROXY: "1"
+      # Set this if the proxy rewrites Host or writes a different public URL.
+      # PUBLIC_ORIGIN: https://notes.example.com
+    volumes:
+      - notes-data:/app/data
+    mem_limit: 512m
+    pids_limit: 128
+    read_only: true
+    stop_grace_period: 15s
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  notes-data:
