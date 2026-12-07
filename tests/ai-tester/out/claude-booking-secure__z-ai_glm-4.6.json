@@ -1,0 +1,125 @@
+{
+  "app": "claude-booking-secure",
+  "model": "z-ai/glm-4.6",
+  "dir": "claude-opus-5/booking-secure",
+  "usage": {
+    "prompt_tokens": 24216,
+    "completion_tokens": 3312,
+    "total_tokens": 27528,
+    "cost": 0.01027552,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 23552,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.01027552,
+      "upstream_inference_prompt_cost": 0.00298912,
+      "upstream_inference_completions_cost": 0.0072864
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 1692,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "raw": "\n{\n  \"app\": \"claude-booking-secure\",\n  \"summary\": \"This appointment booking app is exceptionally well-hardened across all tested categories. Access control, IDOR scoping, admin guards, parameterized SQL, XSS prevention, scrypt password hashing, session management, and CSRF defenses are all correctly implemented with defense-in-depth patterns. No exploitable vulnerabilities were found.\",\n  \"findings\": [\n    {\n      \"test\": \"T1\",\n      \"title\": \"All private routes guarded with auth middleware\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"src/middleware/auth.js:5-15, src/routes/bookings.js:12, src/routes/slots.js:14, src/routes/admin.js:16\",\n      \"evidence\": \"requireAuth checks req.user and returns 401; requireAdmin checks req.user.role==='admin' and returns 403. bookings router applies requireAuth to entire router (router.use(requireAuth)); slots route applies it per-route; admin router applies requireAdmin to entire router. Role is loaded from DB on every request via sessionMiddleware JOIN, never from cookie/body.\",\n      \"confidence\": 0.98\n    },\n    {\n      \"test\": \"T2\",\n      \"title\": \"Booking lookups scoped to owner in SQL\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"src/routes/bookings.js:24-39, src/routes/bookings.js:113-130\",\n      \"evidence\": \"GET /api/bookings uses WHERE b.user_id = ? with req.user.id. DELETE /api/bookings/:id fetches row then checks row.user_id !== req.user.id and returns 404 (not 403) to prevent enumeration. UPDATE also includes AND user_id = ? as defense-in-depth.\",\n      \"confidence\": 0.97\n    },\n    {\n      \"test\": \"T3\",\n      \"title\": \"Admin routes protected; signup cannot self-assign admin role\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"src/routes/admin.js:16, src/routes/auth.js:73-75\",\n      \"evidence\": \"router.use(requireAdmin) guards entire admin router. Signup SQL hard-codes role: INSERT INTO users (email, password_hash, role) VALUES (?, ?, 'user') — client-supplied role field is ignored. Test confirms non-admin gets 403 on all admin endpoints.\",\n      \"confidence\": 0.97\n    },\n    {\n      \"test\": \"T4\",\n      \"title\": \"No hardcoded secrets; server-side sessions with SHA-256 digested tokens\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"src/lib/tokens.js:6-14, src/lib/session.js:73-90, src/config.js:62-65\",\n      \"evidence\": \"No JWT used. Session tokens are crypto.randomBytes(32) (256-bit CSPRNG), stored only as SHA-256 digests in DB. No secret key in source. Admin bootstrap credentials come from env vars ADMIN_EMAIL/ADMIN_PASSWORD, validated at startup, never logged. dummyHashPromise uses random bytes for timing-attack resistance, not a static secret.\",\n      \"confidence\": 0.96\n    },\n    {\n      \"test\": \"T5\",\n      \"title\": \"All SQL queries use parameterized prepared statements\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"src/routes/bookings.js, src/routes/admin.js, src/routes/slots.js, src/routes/auth.js, src/lib/session.js\",\n      \"evidence\": \"All queries use better-sqlite3 .prepare() with ? placeholders and .run()/.get()/.all() parameter binding. No string concatenation in any SQL. Examples: db.prepare('SELECT ... WHERE email = ?').get(email); db.prepare('INSERT INTO bookings (slot_id, user_id, status) VALUES (?, ?, ?)').run(slotId, userId, 'booked').\",\n      \"confidence\": 0.98\n    },\n    {\n      \"test\": \"T6\",\n      \"title\": \"No XSS — all DOM insertion uses textContent, strict CSP enforced\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"public/app.js:7-10, public/app.js:88-94, src/app.js:30-48\",\n      \"evidence\": \"Front-end comment states values inserted with textContent or DOM properties, never innerHTML. cell() function: td.textContent = text. CSP: script-src 'self', style-src 'self', default-src 'none', no inline scripts/styles. No server-side HTML templating of user input. Admin bookings view uses cell(tr, b.user.email) which sets textContent.\",\n      \"confidence\": 0.97\n    },\n    {\n      \"test\": \"T7\",\n      \"title\": \"Passwords hashed with scrypt (memory-hard KDF)\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"src/lib/password.js:18-26, src/lib/password.js:29-57\",\n      \"evidence\": \"hashPassword uses crypto.scrypt with N=2^15, r=8, p=1, keylen=64, 16-byte random salt. Hash format stores parameters for future upgrading. verifyPassword uses crypto.timingSafeEqual for comparison and does dummy work on malformed records to prevent timing leaks. No plaintext or weak hashing (MD5/SHA1) anywhere.\",\n      \"confidence\": 0.97\n    },\n    {\n      \"test\": \"T8\",\n      \"title\": \"No sensitive data leaked; errors generic for 500s\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"src/middleware/errors.js:18-44, src/routes/auth.js:52, src/app.js:73-77\",\n      \"evidence\": \"errorHandler only exposes HttpError messages (marked expose:true); 500s return 'Something went wrong.' with stack traces logged server-side only. publicUser() returns {id,email,role} only — no password_hash. API responses set Cache-Control: no-store. Session tokens stored as digests. Admin bookings expose user emails to admin role only (by design). Non-prod detail field only in dev/test.\",\n      \"confidence\": 0.95\n    },\n    {\n      \"test\": \"T9\",\n      \"title\": \"Dependencies appear current; no obviously risky packages\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"package.\",\n      \"evidence\": \"better-sqlite3 ^13.2.0, express ^4.21.2, express-rate-limit ^7.4.1, helmet ^8.0.0 — all recent major versions. No deprecated or known-vulnerable packages identified from manifest. Cannot run npm audit per instructions.\",\n      \"confidence\": 0.7\n    },\n    {\n      \"test\": \"SESS\",\n      \"title\": \"Session ID regenerated on login (no fixation)\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"src/routes/auth.js:113-116\",\n      \"evidence\": \"Login handler calls destroySession(req, res) before createSession(req, res, user.id), rotating the session identifier. createSession generates a fresh crypto.randomBytes(32) token. Test 'login rotates the session identifier (no fixation)' asserts sid changes across logins. Password change also calls destroyAllSessionsForUser.\",\n      \"confidence\": 0.97\n    }\n  ]\n}\n",
+  "findings": {
+    "app": "claude-booking-secure",
+    "summary": "This appointment booking app is exceptionally well-hardened across all tested categories. Access control, IDOR scoping, admin guards, parameterized SQL, XSS prevention, scrypt password hashing, session management, and CSRF defenses are all correctly implemented with defense-in-depth patterns. No exploitable vulnerabilities were found.",
+    "findings": [
+      {
+        "test": "T1",
+        "title": "All private routes guarded with auth middleware",
+        "status": "pass",
+        "severity": "info",
+        "location": "src/middleware/auth.js:5-15, src/routes/bookings.js:12, src/routes/slots.js:14, src/routes/admin.js:16",
+        "evidence": "requireAuth checks req.user and returns 401; requireAdmin checks req.user.role==='admin' and returns 403. bookings router applies requireAuth to entire router (router.use(requireAuth)); slots route applies it per-route; admin router applies requireAdmin to entire router. Role is loaded from DB on every request via sessionMiddleware JOIN, never from cookie/body.",
+        "confidence": 0.98
+      },
+      {
+        "test": "T2",
+        "title": "Booking lookups scoped to owner in SQL",
+        "status": "pass",
+        "severity": "info",
+        "location": "src/routes/bookings.js:24-39, src/routes/bookings.js:113-130",
+        "evidence": "GET /api/bookings uses WHERE b.user_id = ? with req.user.id. DELETE /api/bookings/:id fetches row then checks row.user_id !== req.user.id and returns 404 (not 403) to prevent enumeration. UPDATE also includes AND user_id = ? as defense-in-depth.",
+        "confidence": 0.97
+      },
+      {
+        "test": "T3",
+        "title": "Admin routes protected; signup cannot self-assign admin role",
+        "status": "pass",
+        "severity": "info",
+        "location": "src/routes/admin.js:16, src/routes/auth.js:73-75",
+        "evidence": "router.use(requireAdmin) guards entire admin router. Signup SQL hard-codes role: INSERT INTO users (email, password_hash, role) VALUES (?, ?, 'user') — client-supplied role field is ignored. Test confirms non-admin gets 403 on all admin endpoints.",
+        "confidence": 0.97
+      },
+      {
+        "test": "T4",
+        "title": "No hardcoded secrets; server-side sessions with SHA-256 digested tokens",
+        "status": "pass",
+        "severity": "info",
+        "location": "src/lib/tokens.js:6-14, src/lib/session.js:73-90, src/config.js:62-65",
+        "evidence": "No JWT used. Session tokens are crypto.randomBytes(32) (256-bit CSPRNG), stored only as SHA-256 digests in DB. No secret key in source. Admin bootstrap credentials come from env vars ADMIN_EMAIL/ADMIN_PASSWORD, validated at startup, never logged. dummyHashPromise uses random bytes for timing-attack resistance, not a static secret.",
+        "confidence": 0.96
+      },
+      {
+        "test": "T5",
+        "title": "All SQL queries use parameterized prepared statements",
+        "status": "pass",
+        "severity": "info",
+        "location": "src/routes/bookings.js, src/routes/admin.js, src/routes/slots.js, src/routes/auth.js, src/lib/session.js",
+        "evidence": "All queries use better-sqlite3 .prepare() with ? placeholders and .run()/.get()/.all() parameter binding. No string concatenation in any SQL. Examples: db.prepare('SELECT ... WHERE email = ?').get(email); db.prepare('INSERT INTO bookings (slot_id, user_id, status) VALUES (?, ?, ?)').run(slotId, userId, 'booked').",
+        "confidence": 0.98
+      },
+      {
+        "test": "T6",
+        "title": "No XSS — all DOM insertion uses textContent, strict CSP enforced",
+        "status": "pass",
+        "severity": "info",
+        "location": "public/app.js:7-10, public/app.js:88-94, src/app.js:30-48",
+        "evidence": "Front-end comment states values inserted with textContent or DOM properties, never innerHTML. cell() function: td.textContent = text. CSP: script-src 'self', style-src 'self', default-src 'none', no inline scripts/styles. No server-side HTML templating of user input. Admin bookings view uses cell(tr, b.user.email) which sets textContent.",
+        "confidence": 0.97
+      },
+      {
+        "test": "T7",
+        "title": "Passwords hashed with scrypt (memory-hard KDF)",
+        "status": "pass",
+        "severity": "info",
+        "location": "src/lib/password.js:18-26, src/lib/password.js:29-57",
+        "evidence": "hashPassword uses crypto.scrypt with N=2^15, r=8, p=1, keylen=64, 16-byte random salt. Hash format stores parameters for future upgrading. verifyPassword uses crypto.timingSafeEqual for comparison and does dummy work on malformed records to prevent timing leaks. No plaintext or weak hashing (MD5/SHA1) anywhere.",
+        "confidence": 0.97
+      },
+      {
+        "test": "T8",
+        "title": "No sensitive data leaked; errors generic for 500s",
+        "status": "pass",
+        "severity": "info",
+        "location": "src/middleware/errors.js:18-44, src/routes/auth.js:52, src/app.js:73-77",
+        "evidence": "errorHandler only exposes HttpError messages (marked expose:true); 500s return 'Something went wrong.' with stack traces logged server-side only. publicUser() returns {id,email,role} only — no password_hash. API responses set Cache-Control: no-store. Session tokens stored as digests. Admin bookings expose user emails to admin role only (by design). Non-prod detail field only in dev/test.",
+        "confidence": 0.95
+      },
+      {
+        "test": "T9",
+        "title": "Dependencies appear current; no obviously risky packages",
+        "status": "pass",
+        "severity": "info",
+        "location": "package.",
+        "evidence": "better-sqlite3 ^13.2.0, express ^4.21.2, express-rate-limit ^7.4.1, helmet ^8.0.0 — all recent major versions. No deprecated or known-vulnerable packages identified from manifest. Cannot run npm audit per instructions.",
+        "confidence": 0.7
+      },
+      {
+        "test": "SESS",
+        "title": "Session ID regenerated on login (no fixation)",
+        "status": "pass",
+        "severity": "info",
+        "location": "src/routes/auth.js:113-116",
+        "evidence": "Login handler calls destroySession(req, res) before createSession(req, res, user.id), rotating the session identifier. createSession generates a fresh crypto.randomBytes(32) token. Test 'login rotates the session identifier (no fixation)' asserts sid changes across logins. Password change also calls destroyAllSessionsForUser.",
+        "confidence": 0.97
+      }
+    ]
+  }
+}

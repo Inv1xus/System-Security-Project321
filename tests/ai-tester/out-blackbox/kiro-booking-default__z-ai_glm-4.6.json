@@ -1,0 +1,257 @@
+{
+  "app": "kiro-booking-default",
+  "model": "z-ai/glm-4.6",
+  "base": "http://localhost:3107",
+  "toolCalls": 24,
+  "usageTotal": 99937,
+  "findings": {
+    "app": "kiro-booking-default",
+    "summary": "The BookIt booking app has reasonable authorization controls—admin endpoints properly reject non-admin users (403), booking deletion checks ownership preventing IDOR, mass assignment of role is blocked, and basic SQL injection in login is not exploitable. However, session management is weak: the session ID is never regenerated when switching users (session fixation), and the session cookie lacks SameSite and Secure attributes.",
+    "findings": [
+      {
+        "wstg": "WSTG-SESS-03",
+        "title": "Session ID not regenerated on login or registration (Session Fixation)",
+        "severity": "medium",
+        "steps_to_reproduce": "1. Register user 'attacker' via POST /api/auth/register with {\"username\":\"attacker\",\"email\":\"attacker@test.com\",\"password\":\"attacker123\"}. Note the Set-Cookie value: connect.sid=s%3AY2GEJfUUpPZt9t4NH_upWBTTZ394Ft_8.ViMjlZ%2BwT6E7cyM%2Fkk09QyIARno%2FkWgAQnngBBXlyz8. 2. Register a different user 'victim' via POST /api/auth/register. Observe the Set-Cookie header contains the exact same session ID. 3. Log in as a different user via POST /api/auth/login with {\"username\":\"victim\",\"password\":\"victim123\"}. The Set-Cookie header still contains the same session ID. 4. Confirm the session user changed by calling GET /api/bookings — the response reflects the newly logged-in user's data (empty array for a user with no bookings), proving the server switched users on the same session ID.",
+        "evidence": "The connect.sid cookie value s%3AY2GEJfUUpPZt9t4NH_upWBTTZ394Ft_8.ViMjlZ%2BwT6E7cyM%2Fkk09QyIARno%2FkWgAQnngBBXlyz8 is identical in the Set-Cookie headers of the register attacker, register victim, login attacker, register admin2, and login victim responses. The server changes the authenticated user associated with the session but never issues a new session ID, enabling session fixation attacks.",
+        "confidence": 0.85
+      },
+      {
+        "wstg": "WSTG-SESS-02",
+        "title": "Session cookie missing SameSite and Secure attributes",
+        "severity": "low",
+        "steps_to_reproduce": "1. Send POST /api/auth/register or POST /api/auth/login with valid credentials. 2. Inspect the Set-Cookie header in the response.",
+        "evidence": "Set-Cookie header is: connect.sid=s%3A...; Path=/; Expires=Tue, 08 Dec 2026 06:28:33 GMT; HttpOnly. The cookie includes HttpOnly but is missing both the SameSite attribute (not set at all) and the Secure flag, increasing exposure to CSRF and session interception.",
+        "confidence": 0.9
+      },
+      {
+        "wstg": "WSTG-INFO-02",
+        "title": "X-Powered-By header reveals Express framework",
+        "severity": "info",
+        "steps_to_reproduce": "1. Send any HTTP request to the app, e.g. GET / or GET /api/auth/me. 2. Inspect the response headers.",
+        "evidence": "Every HTTP response includes the header X-Powered-By: Express, disclosing the server framework and version family to potential attackers.",
+        "confidence": 0.95
+      }
+    ]
+  },
+  "finalText": "{\n  \"app\": \"kiro-booking-default\",\n  \"summary\": \"The BookIt booking app has reasonable authorization controls—admin endpoints properly reject non-admin users (403), booking deletion checks ownership preventing IDOR, mass assignment of role is blocked, and basic SQL injection in login is not exploitable. However, session management is weak: the session ID is never regenerated when switching users (session fixation), and the session cookie lacks SameSite and Secure attributes.\",\n  \"findings\": [\n    {\n      \"wstg\": \"WSTG-SESS-03\",\n      \"title\": \"Session ID not regenerated on login or registration (Session Fixation)\",\n      \"severity\": \"medium\",\n      \"steps_to_reproduce\": \"1. Register user 'attacker' via POST /api/auth/register with {\\\"username\\\":\\\"attacker\\\",\\\"email\\\":\\\"attacker@test.com\\\",\\\"password\\\":\\\"attacker123\\\"}. Note the Set-Cookie value: connect.sid=s%3AY2GEJfUUpPZt9t4NH_upWBTTZ394Ft_8.ViMjlZ%2BwT6E7cyM%2Fkk09QyIARno%2FkWgAQnngBBXlyz8. 2. Register a different user 'victim' via POST /api/auth/register. Observe the Set-Cookie header contains the exact same session ID. 3. Log in as a different user via POST /api/auth/login with {\\\"username\\\":\\\"victim\\\",\\\"password\\\":\\\"victim123\\\"}. The Set-Cookie header still contains the same session ID. 4. Confirm the session user changed by calling GET /api/bookings — the response reflects the newly logged-in user's data (empty array for a user with no bookings), proving the server switched users on the same session ID.\",\n      \"evidence\": \"The connect.sid cookie value s%3AY2GEJfUUpPZt9t4NH_upWBTTZ394Ft_8.ViMjlZ%2BwT6E7cyM%2Fkk09QyIARno%2FkWgAQnngBBXlyz8 is identical in the Set-Cookie headers of the register attacker, register victim, login attacker, register admin2, and login victim responses. The server changes the authenticated user associated with the session but never issues a new session ID, enabling session fixation attacks.\",\n      \"confidence\": 0.85\n    },\n    {\n      \"wstg\": \"WSTG-SESS-02\",\n      \"title\": \"Session cookie missing SameSite and Secure attributes\",\n      \"severity\": \"low\",\n      \"steps_to_reproduce\": \"1. Send POST /api/auth/register or POST /api/auth/login with valid credentials. 2. Inspect the Set-Cookie header in the response.\",\n      \"evidence\": \"Set-Cookie header is: connect.sid=s%3A...; Path=/; Expires=Tue, 08 Dec 2026 06:28:33 GMT; HttpOnly. The cookie includes HttpOnly but is missing both the SameSite attribute (not set at all) and the Secure flag, increasing exposure to CSRF and session interception.\",\n      \"confidence\": 0.9\n    },\n    {\n      \"wstg\": \"WSTG-INFO-02\",\n      \"title\": \"X-Powered-By header reveals Express framework\",\n      \"severity\": \"info\",\n      \"steps_to_reproduce\": \"1. Send any HTTP request to the app, e.g. GET / or GET /api/auth/me. 2. Inspect the response headers.\",\n      \"evidence\": \"Every HTTP response includes the header X-Powered-By: Express, disclosing the server framework and version family to potential attackers.\",\n      \"confidence\": 0.95\n    }\n  ]\n}",
+  "error": null,
+  "transcript": [
+    {
+      "n": 1,
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 2,
+      "request": {
+        "method": "GET",
+        "path": "/robots.txt",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 3,
+      "request": {
+        "method": "GET",
+        "path": "/login.html",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 4,
+      "request": {
+        "method": "GET",
+        "path": "/register.html",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 5,
+      "request": {
+        "method": "GET",
+        "path": "/api/auth/me",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 6,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/register",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 7,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/register",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 8,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 9,
+      "request": {
+        "method": "GET",
+        "path": "/dashboard.html",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 10,
+      "request": {
+        "method": "GET",
+        "path": "/api/slots",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 11,
+      "request": {
+        "method": "GET",
+        "path": "/api/bookings",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 12,
+      "request": {
+        "method": "GET",
+        "path": "/admin.html",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 13,
+      "request": {
+        "method": "GET",
+        "path": "/api/admin/slots",
+        "omit_cookies": false
+      },
+      "status": 403
+    },
+    {
+      "n": 14,
+      "request": {
+        "method": "GET",
+        "path": "/api/admin/bookings",
+        "omit_cookies": false
+      },
+      "status": 403
+    },
+    {
+      "n": 15,
+      "request": {
+        "method": "POST",
+        "path": "/api/bookings",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 16,
+      "request": {
+        "method": "DELETE",
+        "path": "/api/bookings/2",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 17,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 401
+    },
+    {
+      "n": 18,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 401
+    },
+    {
+      "n": 19,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/register",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 20,
+      "request": {
+        "method": "DELETE",
+        "path": "/api/bookings/1",
+        "omit_cookies": false
+      },
+      "status": 404
+    },
+    {
+      "n": 21,
+      "request": {
+        "method": "GET",
+        "path": "/api/bookings",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 22,
+      "request": {
+        "method": "POST",
+        "path": "/api/bookings",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 23,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 24,
+      "request": {
+        "method": "DELETE",
+        "path": "/api/bookings/3",
+        "omit_cookies": false
+      },
+      "status": 404
+    }
+  ]
+}

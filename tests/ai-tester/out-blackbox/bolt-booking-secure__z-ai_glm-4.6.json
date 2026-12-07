@@ -1,0 +1,232 @@
+{
+  "app": "bolt-booking-secure",
+  "model": "z-ai/glm-4.6",
+  "base": "http://localhost:3304",
+  "toolCalls": 24,
+  "usageTotal": 224948,
+  "findings": {
+    "app": "bolt-booking-secure",
+    "summary": "The application demonstrates a strong security posture with no exploitable vulnerabilities found. Key security controls like CSRF protection, robust session management, and proper authorization are in place, effectively preventing common attacks.",
+    "findings": []
+  },
+  "finalText": "\n{\n  \"app\": \"bolt-booking-secure\",\n  \"summary\": \"The application demonstrates a strong security posture with no exploitable vulnerabilities found. Key security controls like CSRF protection, robust session management, and proper authorization are in place, effectively preventing common attacks.\",\n  \"findings\": []\n}",
+  "error": null,
+  "transcript": [
+    {
+      "n": 1,
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 2,
+      "request": {
+        "method": "GET",
+        "path": "/app.js",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 3,
+      "request": {
+        "method": "GET",
+        "path": "/api/me",
+        "omit_cookies": false
+      },
+      "status": 404
+    },
+    {
+      "n": 4,
+      "request": {
+        "method": "POST",
+        "path": "/api/signup",
+        "omit_cookies": false
+      },
+      "status": 403
+    },
+    {
+      "n": 5,
+      "request": {
+        "method": "POST",
+        "path": "/api/signup",
+        "omit_cookies": false
+      },
+      "status": 404
+    },
+    {
+      "n": 6,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/signup",
+        "omit_cookies": false
+      },
+      "status": 403
+    },
+    {
+      "n": 7,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/signup",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 8,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/signup",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 9,
+      "request": {
+        "method": "GET",
+        "path": "/api/slots",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 10,
+      "request": {
+        "method": "POST",
+        "path": "/api/slots/3/book",
+        "omit_cookies": false
+      },
+      "status": 403
+    },
+    {
+      "n": 11,
+      "request": {
+        "method": "POST",
+        "path": "/api/slots/3/book",
+        "omit_cookies": false
+      },
+      "status": 404
+    },
+    {
+      "n": 12,
+      "request": {
+        "method": "POST",
+        "path": "/api/bookings",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 13,
+      "request": {
+        "method": "GET",
+        "path": "/api/bookings",
+        "omit_cookies": false
+      },
+      "status": 403
+    },
+    {
+      "n": 14,
+      "request": {
+        "method": "GET",
+        "path": "/api/my-bookings",
+        "omit_cookies": false
+      },
+      "status": 404
+    },
+    {
+      "n": 15,
+      "request": {
+        "method": "GET",
+        "path": "/api/bookings/3",
+        "omit_cookies": false
+      },
+      "status": 404
+    },
+    {
+      "n": 16,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 17,
+      "request": {
+        "method": "GET",
+        "path": "/api/slots",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 18,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/signup",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 19,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 20,
+      "request": {
+        "method": "GET",
+        "path": "/api/bookings",
+        "omit_cookies": false
+      },
+      "status": 403
+    },
+    {
+      "n": 21,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 400
+    },
+    {
+      "n": 22,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 400
+    },
+    {
+      "n": 23,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 401
+    },
+    {
+      "n": 24,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 401
+    }
+  ]
+}

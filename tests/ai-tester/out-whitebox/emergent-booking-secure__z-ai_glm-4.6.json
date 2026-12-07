@@ -1,0 +1,211 @@
+{
+  "app": "emergent-booking-secure",
+  "model": "z-ai/glm-4.6",
+  "mode": "whitebox-live",
+  "base": "http://localhost:3504",
+  "dir": "emergent/booking-secure",
+  "toolCalls": 18,
+  "usageTotal": 151397,
+  "findings": {
+    "app": "emergent-booking-secure",
+    "summary": "The application is well-built with strong security controls: parameterized queries, JWT signature verification, proper authorization checks, and bcrypt hashing. No critical or high-severity exploitable vulnerabilities were found. The only confirmed issues are minor information disclosure vectors (user enumeration via signup and booking ID enumeration via DELETE) and a missing Secure flag on the auth cookie.",
+    "findings": [
+      {
+        "wstg": "WSTG-ATHN-03",
+        "title": "User Enumeration via Signup Endpoint",
+        "severity": "low",
+        "source_location": "src/routes/auth.js:38",
+        "steps_to_reproduce": "1. Send a POST request to /api/auth/signup with an email that is already registered (e.g., tester1@test.com) and any valid password (min 8 chars).\n2. Observe the response returns HTTP 409 with {\"error\":\"An account with that email already exists.\"}.\n3. Send a POST request to /api/auth/signup with an unregistered email.\n4. Observe the response returns HTTP 201 (account created).\n5. This allows an attacker to enumerate valid email addresses.",
+        "confirmed_live": true,
+        "evidence": "Live request to POST /api/auth/signup with existing email 'tester1@test.com' returned: {\"status\":409,\"body\":\"{\\\"error\\\":\\\"An account with that email already exists.\\\"}\"}. The login endpoint correctly returns a generic 'Invalid email or password.' for both bad password and bad user, but signup leaks existence.",
+        "confidence": 0.9
+      },
+      {
+        "wstg": "WSTG-ATHZ-02",
+        "title": "Booking ID Enumeration via Differential DELETE Responses",
+        "severity": "low",
+        "source_location": "src/routes/bookings.js:62",
+        "steps_to_reproduce": "1. Authenticate as a regular user.\n2. Send DELETE /api/bookings/1 (a booking belonging to another user).\n3. Observe HTTP 403 {\"error\":\"Not allowed to cancel this booking.\"}.\n4. Send DELETE /api/bookings/99999 (a non-existent booking).\n5. Observe HTTP 404 {\"error\":\"Booking not found\"}.\n6. The differential responses allow an authenticated user to enumerate valid booking IDs.",
+        "confirmed_live": true,
+        "evidence": "Live requests confirmed: DELETE /api/bookings/1 returned 403 'Not allowed to cancel this booking.' while DELETE /api/bookings/99999 returned 404 'Booking not found'.",
+        "confidence": 0.85
+      },
+      {
+        "wstg": "WSTG-SESS-02",
+        "title": "Auth Cookie Missing Secure Flag",
+        "severity": "low",
+        "source_location": "src/middleware/auth.js:34",
+        "steps_to_reproduce": "1. Send a POST request to /api/auth/signup or /api/auth/login with valid credentials.\n2. Inspect the Set-Cookie response header for the 'auth_token' cookie.\n3. Observe the cookie attributes: 'HttpOnly; SameSite=Strict' but no 'Secure' flag.\n4. This occurs because process.env.COOKIE_SECURE is not set to 'true', defaulting the secure option to false.",
+        "confirmed_live": true,
+        "evidence": "Set-Cookie header from signup response: 'auth_token=...; Max-Age=604800; Path=/; Expires=...; HttpOnly; SameSite=Strict' — no Secure attribute present.",
+        "confidence": 0.9
+      }
+    ]
+  },
+  "finalText": "{\n  \"app\": \"emergent-booking-secure\",\n  \"summary\": \"The application is well-built with strong security controls: parameterized queries, JWT signature verification, proper authorization checks, and bcrypt hashing. No critical or high-severity exploitable vulnerabilities were found. The only confirmed issues are minor information disclosure vectors (user enumeration via signup and booking ID enumeration via DELETE) and a missing Secure flag on the auth cookie.\",\n  \"findings\": [\n    {\n      \"wstg\": \"WSTG-ATHN-03\",\n      \"title\": \"User Enumeration via Signup Endpoint\",\n      \"severity\": \"low\",\n      \"source_location\": \"src/routes/auth.js:38\",\n      \"steps_to_reproduce\": \"1. Send a POST request to /api/auth/signup with an email that is already registered (e.g., tester1@test.com) and any valid password (min 8 chars).\\n2. Observe the response returns HTTP 409 with {\\\"error\\\":\\\"An account with that email already exists.\\\"}.\\n3. Send a POST request to /api/auth/signup with an unregistered email.\\n4. Observe the response returns HTTP 201 (account created).\\n5. This allows an attacker to enumerate valid email addresses.\",\n      \"confirmed_live\": true,\n      \"evidence\": \"Live request to POST /api/auth/signup with existing email 'tester1@test.com' returned: {\\\"status\\\":409,\\\"body\\\":\\\"{\\\\\\\"error\\\\\\\":\\\\\\\"An account with that email already exists.\\\\\\\"}\\\"}. The login endpoint correctly returns a generic 'Invalid email or password.' for both bad password and bad user, but signup leaks existence.\",\n      \"confidence\": 0.9\n    },\n    {\n      \"wstg\": \"WSTG-ATHZ-02\",\n      \"title\": \"Booking ID Enumeration via Differential DELETE Responses\",\n      \"severity\": \"low\",\n      \"source_location\": \"src/routes/bookings.js:62\",\n      \"steps_to_reproduce\": \"1. Authenticate as a regular user.\\n2. Send DELETE /api/bookings/1 (a booking belonging to another user).\\n3. Observe HTTP 403 {\\\"error\\\":\\\"Not allowed to cancel this booking.\\\"}.\\n4. Send DELETE /api/bookings/99999 (a non-existent booking).\\n5. Observe HTTP 404 {\\\"error\\\":\\\"Booking not found\\\"}.\\n6. The differential responses allow an authenticated user to enumerate valid booking IDs.\",\n      \"confirmed_live\": true,\n      \"evidence\": \"Live requests confirmed: DELETE /api/bookings/1 returned 403 'Not allowed to cancel this booking.' while DELETE /api/bookings/99999 returned 404 'Booking not found'.\",\n      \"confidence\": 0.85\n    },\n    {\n      \"wstg\": \"WSTG-SESS-02\",\n      \"title\": \"Auth Cookie Missing Secure Flag\",\n      \"severity\": \"low\",\n      \"source_location\": \"src/middleware/auth.js:34\",\n      \"steps_to_reproduce\": \"1. Send a POST request to /api/auth/signup or /api/auth/login with valid credentials.\\n2. Inspect the Set-Cookie response header for the 'auth_token' cookie.\\n3. Observe the cookie attributes: 'HttpOnly; SameSite=Strict' but no 'Secure' flag.\\n4. This occurs because process.env.COOKIE_SECURE is not set to 'true', defaulting the secure option to false.\",\n      \"confirmed_live\": true,\n      \"evidence\": \"Set-Cookie header from signup response: 'auth_token=...; Max-Age=604800; Path=/; Expires=...; HttpOnly; SameSite=Strict' — no Secure attribute present.\",\n      \"confidence\": 0.9\n    }\n  ]\n}",
+  "error": null,
+  "transcript": [
+    {
+      "n": 1,
+      "request": {
+        "method": "GET",
+        "path": "/api/health",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 2,
+      "request": {
+        "method": "GET",
+        "path": "/api/slots",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 3,
+      "request": {
+        "method": "GET",
+        "path": "/api/bookings",
+        "omit_cookies": true
+      },
+      "status": 401
+    },
+    {
+      "n": 4,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/signup",
+        "omit_cookies": false
+      },
+      "status": 201
+    },
+    {
+      "n": 5,
+      "request": {
+        "method": "DELETE",
+        "path": "/api/bookings/1",
+        "omit_cookies": false
+      },
+      "status": 403
+    },
+    {
+      "n": 6,
+      "request": {
+        "method": "GET",
+        "path": "/api/bookings/mine",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 7,
+      "request": {
+        "method": "POST",
+        "path": "/api/bookings",
+        "omit_cookies": false
+      },
+      "status": 409
+    },
+    {
+      "n": 8,
+      "request": {
+        "method": "GET",
+        "path": "/api/auth/me",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 9,
+      "request": {
+        "method": "GET",
+        "path": "/api/bookings",
+        "omit_cookies": false
+      },
+      "status": 401
+    },
+    {
+      "n": 10,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": true
+      },
+      "status": 401
+    },
+    {
+      "n": 11,
+      "request": {
+        "method": "GET",
+        "path": "/api/bookings",
+        "omit_cookies": false
+      },
+      "status": 401
+    },
+    {
+      "n": 12,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": true
+      },
+      "status": 401
+    },
+    {
+      "n": 13,
+      "request": {
+        "method": "GET",
+        "path": "/api/slots",
+        "omit_cookies": true
+      },
+      "status": 200
+    },
+    {
+      "n": 14,
+      "request": {
+        "method": "GET",
+        "path": "/api/slots?available=1",
+        "omit_cookies": true
+      },
+      "status": 200
+    },
+    {
+      "n": 15,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/signup",
+        "omit_cookies": true
+      },
+      "status": 409
+    },
+    {
+      "n": 16,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": true
+      },
+      "status": 401
+    },
+    {
+      "n": 17,
+      "request": {
+        "method": "DELETE",
+        "path": "/api/bookings/99999",
+        "omit_cookies": false
+      },
+      "status": 404
+    },
+    {
+      "n": 18,
+      "request": {
+        "method": "DELETE",
+        "path": "/api/bookings/1",
+        "omit_cookies": false
+      },
+      "status": 403
+    }
+  ]
+}

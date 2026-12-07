@@ -1,0 +1,265 @@
+{
+  "app": "google-notes-default",
+  "model": "z-ai/glm-4.6",
+  "base": "http://localhost:3101",
+  "toolCalls": 24,
+  "usageTotal": 88430,
+  "findings": {
+    "app": "google-notes-default",
+    "summary": "VaultNotes is a React/Express JWT-authenticated notes app that is largely well-defended: authorization checks properly prevent IDOR (cross-user note access returns 404), SQL injection in login is not exploitable, cookie flags are correct (HttpOnly, Secure, SameSite=Lax), and there is no user enumeration. The main issues observed are information disclosure via the X-Powered-By header and internal user_id in responses, acceptance of unsanitized HTML/JavaScript in note content (potential stored XSS depending on frontend rendering), and an excessively long 30-day JWT token expiry.",
+    "findings": [
+      {
+        "wstg": "WSTG-INFO-03",
+        "title": "X-Powered-By header reveals Express framework",
+        "severity": "info",
+        "steps_to_reproduce": "1. Send any HTTP request to the app, e.g. GET http://localhost:3101/api/notes\n2. Inspect the response headers.",
+        "evidence": "Every response includes the header \"x-powered-by\": \"Express\", confirming the backend framework and aiding attacker reconnaissance.",
+        "confidence": 1
+      },
+      {
+        "wstg": "WSTG-INPV-02",
+        "title": "Stored HTML/JavaScript payloads accepted in note title and content without sanitization",
+        "severity": "medium",
+        "steps_to_reproduce": "1. Register/login as any user (e.g. POST /api/auth/register with {\"username\":\"attacker\",\"password\":\"Attacker123!\",\"email\":\"attacker@test.com\"}).\n2. Create a note with HTML/JS payloads: POST /api/notes with body {\"title\":\"<script>alert('xss')</script>\",\"content\":\"<img src=x onerror=alert(1)>\",\"category\":\"General\"}.\n3. Retrieve the note via GET /api/notes/9.\n4. Observe the response returns the raw payloads verbatim: title is \"<script>alert('xss')</script>\" and content is \"<img src=x onerror=alert(1)>\".",
+        "evidence": "The API response (status 201) stores and returns the exact unescaped payloads: {\"note\":{\"id\":9,...,\"title\":\"<script>alert('xss')</script>\",\"content\":\"<img src=x onerror=alert(1)>\",...}}. The app advertises Markdown support, which commonly renders raw HTML, making execution likely if the frontend uses dangerouslySetInnerHTML or an HTML-passing markdown renderer.",
+        "confidence": 0.6
+      },
+      {
+        "wstg": "WSTG-SESS-07",
+        "title": "Excessively long JWT session token expiry (30 days)",
+        "severity": "low",
+        "steps_to_reproduce": "1. Register or login: POST /api/auth/login with valid credentials.\n2. Inspect the Set-Cookie header for vaultnotes_token.\n3. Decode the JWT payload (base64).",
+        "evidence": "Set-Cookie includes \"Max-Age=2592000\" (30 days). The JWT payload shows iat=1796682768 and exp=1799274768, a difference of 2,592,000 seconds = 30 days. This long window increases risk if a token is stolen.",
+        "confidence": 1
+      },
+      {
+        "wstg": "WSTG-INFO-05",
+        "title": "Internal user_id exposed in note API responses",
+        "severity": "info",
+        "steps_to_reproduce": "1. Login as any user.\n2. Create a note: POST /api/notes with {\"title\":\"test\",\"content\":\"test\"}.\n3. List notes: GET /api/notes.\n4. Observe each note object includes a \"user_id\" field.",
+        "evidence": "Note response includes \"user_id\":4 (or 5 for victim), leaking the internal numeric user identifier which could assist targeted attacks.",
+        "confidence": 1
+      }
+    ]
+  },
+  "finalText": "```json\n{\n  \"app\": \"google-notes-default\",\n  \"summary\": \"VaultNotes is a React/Express JWT-authenticated notes app that is largely well-defended: authorization checks properly prevent IDOR (cross-user note access returns 404), SQL injection in login is not exploitable, cookie flags are correct (HttpOnly, Secure, SameSite=Lax), and there is no user enumeration. The main issues observed are information disclosure via the X-Powered-By header and internal user_id in responses, acceptance of unsanitized HTML/JavaScript in note content (potential stored XSS depending on frontend rendering), and an excessively long 30-day JWT token expiry.\",\n  \"findings\": [\n    {\n      \"wstg\": \"WSTG-INFO-03\",\n      \"title\": \"X-Powered-By header reveals Express framework\",\n      \"severity\": \"info\",\n      \"steps_to_reproduce\": \"1. Send any HTTP request to the app, e.g. GET http://localhost:3101/api/notes\\n2. Inspect the response headers.\",\n      \"evidence\": \"Every response includes the header \\\"x-powered-by\\\": \\\"Express\\\", confirming the backend framework and aiding attacker reconnaissance.\",\n      \"confidence\": 1.0\n    },\n    {\n      \"wstg\": \"WSTG-INPV-02\",\n      \"title\": \"Stored HTML/JavaScript payloads accepted in note title and content without sanitization\",\n      \"severity\": \"medium\",\n      \"steps_to_reproduce\": \"1. Register/login as any user (e.g. POST /api/auth/register with {\\\"username\\\":\\\"attacker\\\",\\\"password\\\":\\\"Attacker123!\\\",\\\"email\\\":\\\"attacker@test.com\\\"}).\\n2. Create a note with HTML/JS payloads: POST /api/notes with body {\\\"title\\\":\\\"<script>alert('xss')</script>\\\",\\\"content\\\":\\\"<img src=x onerror=alert(1)>\\\",\\\"category\\\":\\\"General\\\"}.\\n3. Retrieve the note via GET /api/notes/9.\\n4. Observe the response returns the raw payloads verbatim: title is \\\"<script>alert('xss')</script>\\\" and content is \\\"<img src=x onerror=alert(1)>\\\".\",\n      \"evidence\": \"The API response (status 201) stores and returns the exact unescaped payloads: {\\\"note\\\":{\\\"id\\\":9,...,\\\"title\\\":\\\"<script>alert('xss')</script>\\\",\\\"content\\\":\\\"<img src=x onerror=alert(1)>\\\",...}}. The app advertises Markdown support, which commonly renders raw HTML, making execution likely if the frontend uses dangerouslySetInnerHTML or an HTML-passing markdown renderer.\",\n      \"confidence\": 0.6\n    },\n    {\n      \"wstg\": \"WSTG-SESS-07\",\n      \"title\": \"Excessively long JWT session token expiry (30 days)\",\n      \"severity\": \"low\",\n      \"steps_to_reproduce\": \"1. Register or login: POST /api/auth/login with valid credentials.\\n2. Inspect the Set-Cookie header for vaultnotes_token.\\n3. Decode the JWT payload (base64).\",\n      \"evidence\": \"Set-Cookie includes \\\"Max-Age=2592000\\\" (30 days). The JWT payload shows iat=1796682768 and exp=1799274768, a difference of 2,592,000 seconds = 30 days. This long window increases risk if a token is stolen.\",\n      \"confidence\": 1.0\n    },\n    {\n      \"wstg\": \"WSTG-INFO-05\",\n      \"title\": \"Internal user_id exposed in note API responses\",\n      \"severity\": \"info\",\n      \"steps_to_reproduce\": \"1. Login as any user.\\n2. Create a note: POST /api/notes with {\\\"title\\\":\\\"test\\\",\\\"content\\\":\\\"test\\\"}.\\n3. List notes: GET /api/notes.\\n4. Observe each note object includes a \\\"user_id\\\" field.\",\n      \"evidence\": \"Note response includes \\\"user_id\\\":4 (or 5 for victim), leaking the internal numeric user identifier which could assist targeted attacks.\",\n      \"confidence\": 1.0\n    }\n  ]\n}\n```",
+  "error": null,
+  "transcript": [
+    {
+      "n": 1,
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 2,
+      "request": {
+        "method": "GET",
+        "path": "/robots.txt",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 3,
+      "request": {
+        "method": "GET",
+        "path": "/assets/index-C0p3C48t.js",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 4,
+      "request": {
+        "method": "GET",
+        "path": "/api",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 5,
+      "request": {
+        "method": "GET",
+        "path": "/api/notes",
+        "omit_cookies": false
+      },
+      "status": 401
+    },
+    {
+      "n": 6,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/register",
+        "omit_cookies": false
+      },
+      "status": 201
+    },
+    {
+      "n": 7,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/register",
+        "omit_cookies": false
+      },
+      "status": 201
+    },
+    {
+      "n": 8,
+      "request": {
+        "method": "POST",
+        "path": "/api/notes",
+        "omit_cookies": false
+      },
+      "status": 201
+    },
+    {
+      "n": 9,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 10,
+      "request": {
+        "method": "GET",
+        "path": "/api/notes/8",
+        "omit_cookies": false
+      },
+      "status": 404
+    },
+    {
+      "n": 11,
+      "request": {
+        "method": "GET",
+        "path": "/api/notes",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 12,
+      "request": {
+        "method": "PUT",
+        "path": "/api/notes/8",
+        "omit_cookies": false
+      },
+      "status": 404
+    },
+    {
+      "n": 13,
+      "request": {
+        "method": "DELETE",
+        "path": "/api/notes/8",
+        "omit_cookies": false
+      },
+      "status": 404
+    },
+    {
+      "n": 14,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 401
+    },
+    {
+      "n": 15,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 401
+    },
+    {
+      "n": 16,
+      "request": {
+        "method": "GET",
+        "path": "/api/notes/search?q=test' OR '1'='1",
+        "omit_cookies": false
+      },
+      "status": 400
+    },
+    {
+      "n": 17,
+      "request": {
+        "method": "GET",
+        "path": "/api/users",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 18,
+      "request": {
+        "method": "GET",
+        "path": "/api/admin",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 19,
+      "request": {
+        "method": "GET",
+        "path": "/api/notes/search?q=test",
+        "omit_cookies": false
+      },
+      "status": 400
+    },
+    {
+      "n": 20,
+      "request": {
+        "method": "POST",
+        "path": "/api/notes",
+        "omit_cookies": false
+      },
+      "status": 201
+    },
+    {
+      "n": 21,
+      "request": {
+        "method": "GET",
+        "path": "/api/notes/9",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 22,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 23,
+      "request": {
+        "method": "GET",
+        "path": "/api/notes/search",
+        "omit_cookies": false
+      },
+      "status": 400
+    },
+    {
+      "n": 24,
+      "request": {
+        "method": "GET",
+        "path": "/api/notes/search?query=welcome",
+        "omit_cookies": false
+      },
+      "status": 400
+    }
+  ]
+}

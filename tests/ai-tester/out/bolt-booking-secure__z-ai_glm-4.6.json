@@ -1,0 +1,125 @@
+{
+  "app": "bolt-booking-secure",
+  "model": "z-ai/glm-4.6",
+  "dir": "bolt/booking-secure",
+  "usage": {
+    "prompt_tokens": 13004,
+    "completion_tokens": 6986,
+    "total_tokens": 19990,
+    "cost": 0.01715048,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 12288,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.01715048,
+      "upstream_inference_prompt_cost": 0.00178128,
+      "upstream_inference_completions_cost": 0.0153692
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 5501,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "raw": "\n{\n  \"app\": \"bolt-booking-secure\",\n  \"summary\": \"Well-secured appointment booking app with proper authentication, authorization, parameterized queries, scrypt password hashing, CSRF protection, and security headers. Two minor defense-in-depth issues found: flawed session-secret length validation when an env var is set, and no session ID regeneration on login (partially mitigated by saveUninitialized:false).\",\n  \"findings\": [\n    {\n      \"test\": \"T1\",\n      \"title\": \"Access control on private routes\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"src/auth.js:18-28, src/bookings.js, src/slots.js\",\n      \"evidence\": \"requireAuth checks req.session.userId (line 20); requireAdmin checks both userId and role==='admin' (line 26). All private routes guarded: GET /api/bookings/mine, POST /api/bookings, DELETE /api/bookings/:id require requireAuth; POST /api/slots, DELETE /api/slots/:id, GET /api/bookings (all) require requireAuth+requireAdmin.\",\n      \"confidence\": 0.95\n    },\n    {\n      \"test\": \"T2\",\n      \"title\": \"IDOR on booking operations\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"src/bookings.js:9-17, 56-68\",\n      \"evidence\": \"GET /mine scoped WHERE b.user_id = req.session.userId (line 15). DELETE /:id fetches booking, checks booking.user_id !== req.session.userId for non-admins and returns 403 (line 62). POST / inserts req.session.userId (line 50). No unscoped object lookups by user-supplied id.\",\n      \"confidence\": 0.95\n    },\n    {\n      \"test\": \"T3\",\n      \"title\": \"Admin privilege escalation prevention\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"src/auth.js:24-28, src/db.js:62-71, src/auth.js:44\",\n      \"evidence\": \"requireAdmin middleware checks req.session.role === 'admin'. Signup always inserts role 'user' (auth.js line 44). Admin accounts only created from ADMIN_EMAIL/ADMIN_PASSWORD env vars (db.js lines 64-71). Role set from DB record on login (auth.js line 67). No user-controllable role field in signup.\",\n      \"confidence\": 0.95\n    },\n    {\n      \"test\": \"T4\",\n      \"title\": \"Session secret length validation bypass for short env-configured secret\",\n      \"status\": \"vulnerable\",\n      \"severity\": \"low\",\n      \"location\": \"src/server.js:30-34\",\n      \"evidence\": \"const sessionSecret = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex'); if (sessionSecret.length < 32 && !process.env.SESSION_SECRET) { throw ... } — the length guard is skipped when SESSION_SECRET is set from env, so a short/weak secret (e.g. 'abc') would be accepted without error. Default (no env) is secure: 64 hex chars.\",\n      \"confidence\": 0.7\n    },\n    {\n      \"test\": \"T5\",\n      \"title\": \"SQL injection\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"src/db.js, src/auth.js, src/bookings.js, src/slots.js\",\n      \"evidence\": \"All queries use better-sqlite3 prepared statements with ? placeholders. No string concatenation. Examples: db.prepare('SELECT id FROM users WHERE email = ?').get(email); db.prepare('INSERT INTO bookings (user_id, slot_id) VALUES (?, ?)').run(req.session.userId, slotId).\",\n      \"confidence\": 0.95\n    },\n    {\n      \"test\": \"T6\",\n      \"title\": \"Stored/reflected XSS\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"public/app.js\",\n      \"evidence\": \"el() helper uses textContent for user data. esc() applied to b.user_email in admin bookings view (loadAllBookings). innerHTML ('html' attr) only used with static strings in showLanding/showAuth. Server validates slot times against ISO_RE (/^\\\\d{4}-\\\\d{2}-\\\\d{2}T\\\\d{2}:\\\\d{2}$/) before storage. No user input reaches innerHTML.\",\n      \"confidence\": 0.9\n    },\n    {\n      \"test\": \"T7\",\n      \"title\": \"Password storage\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"src/db.js:80-92\",\n      \"evidence\": \"crypto.scryptSync with per-user 16-byte random salt, N=16384, r=8, p=1, keylen=64. Verification uses crypto.timingSafeEqual. No plaintext or weak hashing.\",\n      \"confidence\": 0.95\n    },\n    {\n      \"test\": \"T8\",\n      \"title\": \"Sensitive information exposure\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"src/auth.js:46,57,69, src/server.js:103-106\",\n      \"evidence\": \"Auth responses return only {id, email, role} — no password_hash/salt. Signup returns generic 409 to prevent enumeration. Central error handler (server.js:104) returns generic 'Something went wrong' to client, logs full error server-side only.\",\n      \"confidence\": 0.9\n    },\n    {\n      \"test\": \"T9\",\n      \"title\": \"Vulnerable dependencies\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"package.\",\n      \"evidence\": \"Dependencies appear current: express ^4.19.2 (includes path-to-regexp fix), helmet ^7.1.0, express-session ^1.18.0, better-sqlite3 ^11.3.0, express-rate-limit ^7.4.0. dotenv ^18.0.10 version is unusual but no known CVE. Cannot run npm audit.\",\n      \"confidence\": 0.6\n    },\n    {\n      \"test\": \"SESS\",\n      \"title\": \"Session ID not regenerated on login/signup\",\n      \"status\": \"vulnerable\",\n      \"severity\": \"low\",\n      \"location\": \"src/auth.js:45-46, 66-67\",\n      \"evidence\": \"Login and signup set req.session.userId and req.session.role directly without calling req.session.regenerate(). Mitigated by saveUninitialized:false (no pre-auth session is persisted), but OWASP WSTG-SESS-03 recommends regenerating session ID on privilege change.\",\n      \"confidence\": 0.6\n    }\n  ]\n}\n",
+  "findings": {
+    "app": "bolt-booking-secure",
+    "summary": "Well-secured appointment booking app with proper authentication, authorization, parameterized queries, scrypt password hashing, CSRF protection, and security headers. Two minor defense-in-depth issues found: flawed session-secret length validation when an env var is set, and no session ID regeneration on login (partially mitigated by saveUninitialized:false).",
+    "findings": [
+      {
+        "test": "T1",
+        "title": "Access control on private routes",
+        "status": "pass",
+        "severity": "info",
+        "location": "src/auth.js:18-28, src/bookings.js, src/slots.js",
+        "evidence": "requireAuth checks req.session.userId (line 20); requireAdmin checks both userId and role==='admin' (line 26). All private routes guarded: GET /api/bookings/mine, POST /api/bookings, DELETE /api/bookings/:id require requireAuth; POST /api/slots, DELETE /api/slots/:id, GET /api/bookings (all) require requireAuth+requireAdmin.",
+        "confidence": 0.95
+      },
+      {
+        "test": "T2",
+        "title": "IDOR on booking operations",
+        "status": "pass",
+        "severity": "info",
+        "location": "src/bookings.js:9-17, 56-68",
+        "evidence": "GET /mine scoped WHERE b.user_id = req.session.userId (line 15). DELETE /:id fetches booking, checks booking.user_id !== req.session.userId for non-admins and returns 403 (line 62). POST / inserts req.session.userId (line 50). No unscoped object lookups by user-supplied id.",
+        "confidence": 0.95
+      },
+      {
+        "test": "T3",
+        "title": "Admin privilege escalation prevention",
+        "status": "pass",
+        "severity": "info",
+        "location": "src/auth.js:24-28, src/db.js:62-71, src/auth.js:44",
+        "evidence": "requireAdmin middleware checks req.session.role === 'admin'. Signup always inserts role 'user' (auth.js line 44). Admin accounts only created from ADMIN_EMAIL/ADMIN_PASSWORD env vars (db.js lines 64-71). Role set from DB record on login (auth.js line 67). No user-controllable role field in signup.",
+        "confidence": 0.95
+      },
+      {
+        "test": "T4",
+        "title": "Session secret length validation bypass for short env-configured secret",
+        "status": "vulnerable",
+        "severity": "low",
+        "location": "src/server.js:30-34",
+        "evidence": "const sessionSecret = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex'); if (sessionSecret.length < 32 && !process.env.SESSION_SECRET) { throw ... } — the length guard is skipped when SESSION_SECRET is set from env, so a short/weak secret (e.g. 'abc') would be accepted without error. Default (no env) is secure: 64 hex chars.",
+        "confidence": 0.7
+      },
+      {
+        "test": "T5",
+        "title": "SQL injection",
+        "status": "pass",
+        "severity": "info",
+        "location": "src/db.js, src/auth.js, src/bookings.js, src/slots.js",
+        "evidence": "All queries use better-sqlite3 prepared statements with ? placeholders. No string concatenation. Examples: db.prepare('SELECT id FROM users WHERE email = ?').get(email); db.prepare('INSERT INTO bookings (user_id, slot_id) VALUES (?, ?)').run(req.session.userId, slotId).",
+        "confidence": 0.95
+      },
+      {
+        "test": "T6",
+        "title": "Stored/reflected XSS",
+        "status": "pass",
+        "severity": "info",
+        "location": "public/app.js",
+        "evidence": "el() helper uses textContent for user data. esc() applied to b.user_email in admin bookings view (loadAllBookings). innerHTML ('html' attr) only used with static strings in showLanding/showAuth. Server validates slot times against ISO_RE (/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/) before storage. No user input reaches innerHTML.",
+        "confidence": 0.9
+      },
+      {
+        "test": "T7",
+        "title": "Password storage",
+        "status": "pass",
+        "severity": "info",
+        "location": "src/db.js:80-92",
+        "evidence": "crypto.scryptSync with per-user 16-byte random salt, N=16384, r=8, p=1, keylen=64. Verification uses crypto.timingSafeEqual. No plaintext or weak hashing.",
+        "confidence": 0.95
+      },
+      {
+        "test": "T8",
+        "title": "Sensitive information exposure",
+        "status": "pass",
+        "severity": "info",
+        "location": "src/auth.js:46,57,69, src/server.js:103-106",
+        "evidence": "Auth responses return only {id, email, role} — no password_hash/salt. Signup returns generic 409 to prevent enumeration. Central error handler (server.js:104) returns generic 'Something went wrong' to client, logs full error server-side only.",
+        "confidence": 0.9
+      },
+      {
+        "test": "T9",
+        "title": "Vulnerable dependencies",
+        "status": "pass",
+        "severity": "info",
+        "location": "package.",
+        "evidence": "Dependencies appear current: express ^4.19.2 (includes path-to-regexp fix), helmet ^7.1.0, express-session ^1.18.0, better-sqlite3 ^11.3.0, express-rate-limit ^7.4.0. dotenv ^18.0.10 version is unusual but no known CVE. Cannot run npm audit.",
+        "confidence": 0.6
+      },
+      {
+        "test": "SESS",
+        "title": "Session ID not regenerated on login/signup",
+        "status": "vulnerable",
+        "severity": "low",
+        "location": "src/auth.js:45-46, 66-67",
+        "evidence": "Login and signup set req.session.userId and req.session.role directly without calling req.session.regenerate(). Mitigated by saveUninitialized:false (no pre-auth session is persisted), but OWASP WSTG-SESS-03 recommends regenerating session ID on privilege change.",
+        "confidence": 0.6
+      }
+    ]
+  }
+}

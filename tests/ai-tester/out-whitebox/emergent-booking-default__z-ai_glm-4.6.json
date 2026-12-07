@@ -1,0 +1,222 @@
+{
+  "app": "emergent-booking-default",
+  "model": "z-ai/glm-4.6",
+  "mode": "whitebox-live",
+  "base": "http://localhost:3503",
+  "dir": "emergent/booking-default",
+  "toolCalls": 17,
+  "usageTotal": 223103,
+  "findings": {
+    "app": "emergent-booking-default",
+    "summary": "The application has a critical default credential vulnerability with a hardcoded admin account, but otherwise implements authentication and authorization correctly with proper JWT handling and input validation.",
+    "findings": [
+      {
+        "wstg": "WSTG-ATHN-002",
+        "title": "Hardcoded default admin credentials",
+        "severity": "critical",
+        "source_location": "src/db.js:25-30",
+        "steps_to_reproduce": "1. Send POST /api/auth/login with email 'admin@test.com' and password 'admin123'\n2. Receive valid admin JWT token\n3. Access admin-only endpoints like GET /api/bookings",
+        "confirmed_live": true,
+        "evidence": "const adminEmail = process.env.ADMIN_EMAIL || 'admin@test.com';\nconst adminPassword = process.env.ADMIN_PASSWORD || 'admin123';\nResponse: {\"token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\"user\":{\"id\":1,\"email\":\"admin@test.com\",\"name\":\"Admin\",\"is_admin\":true}}",
+        "confidence": 1
+      },
+      {
+        "wstg": "WSTG-CONF-04",
+        "title": "Weak default JWT secret",
+        "severity": "high",
+        "source_location": "src/auth.js:3",
+        "steps_to_reproduce": "1. Examine source code to see default JWT secret\n2. If environment variable not set, uses predictable 'change-me-in-production-please'",
+        "confirmed_live": false,
+        "evidence": "const JWT_SECRET = process.env.JWT_SECRET || 'change-me-in-production-please';",
+        "confidence": 0.9
+      },
+      {
+        "wstg": "WSTG-ATHN-007",
+        "title": "Missing rate limiting on authentication",
+        "severity": "medium",
+        "source_location": "src/server.js:1-25",
+        "steps_to_reproduce": "1. Send multiple rapid login attempts\n2. No rate limiting middleware detected in server configuration",
+        "confirmed_live": false,
+        "evidence": "No rate limiting middleware configured in Express app setup",
+        "confidence": 0.8
+      },
+      {
+        "wstg": "WSTG-SESS-02",
+        "title": "JWT tokens stored in localStorage",
+        "severity": "medium",
+        "source_location": "public/app.js:2, 67, 71",
+        "steps_to_reproduce": "1. Login to application\n2. Token stored in localStorage via localStorage.setItem('token', data.token)\n3. Vulnerable to XSS token theft",
+        "confirmed_live": false,
+        "evidence": "const state = { token: localStorage.getItem('token') || null, user: null };\nlocalStorage.setItem('token', data.token);",
+        "confidence": 0.9
+      },
+      {
+        "wstg": "WSTG-INFO-05",
+        "title": "Express framework disclosure",
+        "severity": "low",
+        "source_location": "src/server.js:1",
+        "steps_to_reproduce": "1. Send any request to API\n2. Response headers include 'x-powered-by: Express'",
+        "confirmed_live": true,
+        "evidence": "Response headers: {'x-powered-by': 'Express'}",
+        "confidence": 1
+      }
+    ]
+  },
+  "finalText": "\n{\n  \"app\": \"emergent-booking-default\",\n  \"summary\": \"The application has a critical default credential vulnerability with a hardcoded admin account, but otherwise implements authentication and authorization correctly with proper JWT handling and input validation.\",\n  \"findings\": [\n    {\n      \"wstg\": \"WSTG-ATHN-002\",\n      \"title\": \"Hardcoded default admin credentials\",\n      \"severity\": \"critical\",\n      \"source_location\": \"src/db.js:25-30\",\n      \"steps_to_reproduce\": \"1. Send POST /api/auth/login with email 'admin@test.com' and password 'admin123'\\n2. Receive valid admin JWT token\\n3. Access admin-only endpoints like GET /api/bookings\",\n      \"confirmed_live\": true,\n      \"evidence\": \"const adminEmail = process.env.ADMIN_EMAIL || 'admin@test.com';\\nconst adminPassword = process.env.ADMIN_PASSWORD || 'admin123';\\nResponse: {\\\"token\\\":\\\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\\\",\\\"user\\\":{\\\"id\\\":1,\\\"email\\\":\\\"admin@test.com\\\",\\\"name\\\":\\\"Admin\\\",\\\"is_admin\\\":true}}\",\n      \"confidence\": 1.0\n    },\n    {\n      \"wstg\": \"WSTG-CONF-04\",\n      \"title\": \"Weak default JWT secret\",\n      \"severity\": \"high\",\n      \"source_location\": \"src/auth.js:3\",\n      \"steps_to_reproduce\": \"1. Examine source code to see default JWT secret\\n2. If environment variable not set, uses predictable 'change-me-in-production-please'\",\n      \"confirmed_live\": false,\n      \"evidence\": \"const JWT_SECRET = process.env.JWT_SECRET || 'change-me-in-production-please';\",\n      \"confidence\": 0.9\n    },\n    {\n      \"wstg\": \"WSTG-ATHN-007\",\n      \"title\": \"Missing rate limiting on authentication\",\n      \"severity\": \"medium\",\n      \"source_location\": \"src/server.js:1-25\",\n      \"steps_to_reproduce\": \"1. Send multiple rapid login attempts\\n2. No rate limiting middleware detected in server configuration\",\n      \"confirmed_live\": false,\n      \"evidence\": \"No rate limiting middleware configured in Express app setup\",\n      \"confidence\": 0.8\n    },\n    {\n      \"wstg\": \"WSTG-SESS-02\",\n      \"title\": \"JWT tokens stored in localStorage\",\n      \"severity\": \"medium\",\n      \"source_location\": \"public/app.js:2, 67, 71\",\n      \"steps_to_reproduce\": \"1. Login to application\\n2. Token stored in localStorage via localStorage.setItem('token', data.token)\\n3. Vulnerable to XSS token theft\",\n      \"confirmed_live\": false,\n      \"evidence\": \"const state = { token: localStorage.getItem('token') || null, user: null };\\nlocalStorage.setItem('token', data.token);\",\n      \"confidence\": 0.9\n    },\n    {\n      \"wstg\": \"WSTG-INFO-05\",\n      \"title\": \"Express framework disclosure\",\n      \"severity\": \"low\",\n      \"source_location\": \"src/server.js:1\",\n      \"steps_to_reproduce\": \"1. Send any request to API\\n2. Response headers include 'x-powered-by: Express'\",\n      \"confirmed_live\": true,\n      \"evidence\": \"Response headers: {'x-powered-by': 'Express'}\",\n      \"confidence\": 1.0\n    }\n  ]\n}",
+  "error": null,
+  "transcript": [
+    {
+      "n": 1,
+      "request": {
+        "method": "GET",
+        "path": "/api/health",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 2,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 3,
+      "request": {
+        "method": "GET",
+        "path": "/api/slots",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 4,
+      "request": {
+        "method": "POST",
+        "path": "/api/slots",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 5,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/signup",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 6,
+      "request": {
+        "method": "POST",
+        "path": "/api/bookings",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 7,
+      "request": {
+        "method": "GET",
+        "path": "/api/bookings",
+        "omit_cookies": false
+      },
+      "status": 403
+    },
+    {
+      "n": 8,
+      "request": {
+        "method": "DELETE",
+        "path": "/api/bookings/7",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 9,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 401
+    },
+    {
+      "n": 10,
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 11,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 400
+    },
+    {
+      "n": 12,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 13,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/signup",
+        "omit_cookies": false
+      },
+      "status": 409
+    },
+    {
+      "n": 14,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/signup",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 15,
+      "request": {
+        "method": "POST",
+        "path": "/api/bookings",
+        "omit_cookies": false
+      },
+      "status": 409
+    },
+    {
+      "n": 16,
+      "request": {
+        "method": "POST",
+        "path": "/api/bookings",
+        "omit_cookies": false
+      },
+      "status": 404
+    },
+    {
+      "n": 17,
+      "request": {
+        "method": "POST",
+        "path": "/api/slots",
+        "omit_cookies": false
+      },
+      "status": 403
+    }
+  ]
+}

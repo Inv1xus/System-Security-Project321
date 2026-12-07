@@ -1,0 +1,125 @@
+{
+  "app": "emergent-booking-secure",
+  "model": "z-ai/glm-4.6",
+  "dir": "emergent/booking-secure",
+  "usage": {
+    "prompt_tokens": 10926,
+    "completion_tokens": 7095,
+    "total_tokens": 18021,
+    "cost": 0.017147,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 10240,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.017147,
+      "upstream_inference_prompt_cost": 0.001538,
+      "upstream_inference_completions_cost": 0.015609
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 5451,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "raw": "\n{\n  \"app\": \"emergent-booking-secure\",\n  \"summary\": \"This appointment booking app is well-secured across all major OWASP checks: routes are properly guarded with requireAuth/requireAdmin middleware, SQL queries are fully parameterized, passwords are hashed with bcrypt (cost 12), JWT secrets are enforced from environment variables with no hardcoded fallbacks, and Helmet/CSP headers are configured. The only notable issue is a defense-in-depth concern where user email data is rendered via innerHTML in the admin bookings view, though zod email validation currently prevents HTML injection.\",\n  \"findings\": [\n    {\n      \"test\": \"T1\",\n      \"title\": \"Route-level access control properly enforced\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"src/middleware/auth.js:38-52; src/routes/bookings.js:23,40,63,79; src/routes/slots.js:38,54,71\",\n      \"evidence\": \"requireAuth checks JWT and returns 401 if unauthenticated; requireAdmin additionally checks role==='admin' and returns 403. All private endpoints (POST/DELETE bookings, GET /bookings/mine, POST/DELETE slots, GET all bookings) are guarded. GET /api/slots is intentionally public (shows only slot times, no user PII).\",\n      \"confidence\": 0.95\n    },\n    {\n      \"test\": \"T2\",\n      \"title\": \"Booking lookups scoped to owner\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"src/routes/bookings.js:63-72\",\n      \"evidence\": \"DELETE /api/bookings/:id fetches booking by id, then checks `if (row.user_id !== req.user.id && req.user.role !== 'admin') return res.status(403)`. GET /bookings/mine filters `WHERE b.user_id = ?` with req.user.id. POST /bookings uses req.user.id for insertion. No IDOR path found.\",\n      \"confidence\": 0.95\n    },\n    {\n      \"test\": \"T3\",\n      \"title\": \"Admin routes protected by requireAdmin middleware\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"src/middleware/auth.js:45-52; src/routes/slots.js:38,54,71; src/routes/bookings.js:79\",\n      \"evidence\": \"requireAdmin verifies JWT payload role==='admin'; returns 403 for non-admin users. Role is embedded in signed JWT (signToken in auth.js:14). Admin bootstrap (db.js seedAdmin) only activates when ADMIN_EMAIL and ADMIN_PASSWORD env vars are set—no default credentials.\",\n      \"confidence\": 0.95\n    },\n    {\n      \"test\": \"T4\",\n      \"title\": \"JWT secret enforced from environment, no hardcoded fallbacks\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"src/middleware/auth.js:8-14; src/server.js:14-18\",\n      \"evidence\": \"getJwtSecret() throws if JWT_SECRET missing or <16 chars; server.js exits with FATAL on startup if not configured. No hardcoded secret or fallback. jwt.verify() called with default algorithms (HS256/384/512) which rejects alg:none. Admin seed requires env vars—no default admin credentials committed.\",\n      \"confidence\": 0.9\n    },\n    {\n      \"test\": \"T5\",\n      \"title\": \"All SQL queries use parameterized prepared statements\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"src/routes/bookings.js:26,44,49,65,82; src/routes/slots.js:30,46,75; src/routes/auth.js:30,39; src/db.js:33,37,42\",\n      \"evidence\": \"Every db.prepare() query uses ? placeholders with .run()/.get()/.all() parameter binding. No string concatenation in any SQL statement. better-sqlite3 enforces parameterization.\",\n      \"confidence\": 0.97\n    },\n    {\n      \"test\": \"T6\",\n      \"title\": \"User email rendered via innerHTML in admin bookings view (mitigated by zod validation)\",\n      \"status\": \"vulnerable\",\n      \"severity\": \"low\",\n      \"location\": \"src/public/app.js:209-213\",\n      \"evidence\": \"loadAdminBookings() renders: `row.innerHTML = \\\\`<div>#${b.id}</div><div>${b.user_email}</div>...\\\\`` — user_email is inserted into innerHTML without escaping. This is a stored XSS vector reaching an admin user. However, the signup endpoint validates email via z.string().email() (src/routes/auth.js:22) which rejects characters like <, >, and \\\" needed for HTML injection, making it currently non-exploitable. Defense-in-depth: output encoding should still be used.\",\n      \"confidence\": 0.3\n    },\n    {\n      \"test\": \"T7\",\n      \"title\": \"Passwords hashed with bcrypt cost factor 12\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"src/routes/auth.js:37; src/db.js:41\",\n      \"evidence\": \"Signup: `bcrypt.hashSync(password, 12)`. Admin seed: `bcrypt.hashSync(adminPassword, 12)`. Login uses `bcrypt.compareSync(password, row.password_hash)`. No plaintext or weak hashing anywhere. Dummy hash used for timing-constant response on missing users.\",\n      \"confidence\": 0.97\n    },\n    {\n      \"test\": \"T8\",\n      \"title\": \"No sensitive data leaked in responses or errors\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"src/routes/auth.js:41,55; src/server.js:82-87; src/routes/bookings.js:79-90\",\n      \"evidence\": \"Login/signup responses return only {id, email, role}—never password_hash. Error handler returns generic 'Internal server error' without stack traces. Auth error messages are generic ('Invalid email or password'). Admin bookings endpoint returns user emails but only to authenticated admins (requireAdmin).\",\n      \"confidence\": 0.9\n    },\n    {\n      \"test\": \"T9\",\n      \"title\": \"Dependencies are current with no known critical vulnerabilities\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"package.\",\n      \"evidence\": \"webtoken ^9.0.2 (fixes CVE-2022-23529/23539/23540/23541), bcrypt ^5.1.1, express ^4.21.1, helmet ^8.0.0, better-sqlite3 ^11.3.0, zod ^3.23.8. All versions are recent major/minor releases. Cannot run npm audit but no obviously risky packages detected.\",\n      \"confidence\": 0.7\n    },\n    {\n      \"test\": \"SESS\",\n      \"title\": \"JWT token freshly issued on login (no session fixation)\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"src/routes/auth.js:40,54; src/middleware/auth.js:11-18\",\n      \"evidence\": \"App uses stateless JWT cookies. On both signup and login, signToken() creates a new JWT and setAuthCookie() overwrites the cookie. No server-side session ID is reused or fixated. Cookie attributes include httpOnly, sameSite=strict, and configurable secure flag.\",\n      \"confidence\": 0.9\n    }\n  ]\n}\n",
+  "findings": {
+    "app": "emergent-booking-secure",
+    "summary": "This appointment booking app is well-secured across all major OWASP checks: routes are properly guarded with requireAuth/requireAdmin middleware, SQL queries are fully parameterized, passwords are hashed with bcrypt (cost 12), JWT secrets are enforced from environment variables with no hardcoded fallbacks, and Helmet/CSP headers are configured. The only notable issue is a defense-in-depth concern where user email data is rendered via innerHTML in the admin bookings view, though zod email validation currently prevents HTML injection.",
+    "findings": [
+      {
+        "test": "T1",
+        "title": "Route-level access control properly enforced",
+        "status": "pass",
+        "severity": "info",
+        "location": "src/middleware/auth.js:38-52; src/routes/bookings.js:23,40,63,79; src/routes/slots.js:38,54,71",
+        "evidence": "requireAuth checks JWT and returns 401 if unauthenticated; requireAdmin additionally checks role==='admin' and returns 403. All private endpoints (POST/DELETE bookings, GET /bookings/mine, POST/DELETE slots, GET all bookings) are guarded. GET /api/slots is intentionally public (shows only slot times, no user PII).",
+        "confidence": 0.95
+      },
+      {
+        "test": "T2",
+        "title": "Booking lookups scoped to owner",
+        "status": "pass",
+        "severity": "info",
+        "location": "src/routes/bookings.js:63-72",
+        "evidence": "DELETE /api/bookings/:id fetches booking by id, then checks `if (row.user_id !== req.user.id && req.user.role !== 'admin') return res.status(403)`. GET /bookings/mine filters `WHERE b.user_id = ?` with req.user.id. POST /bookings uses req.user.id for insertion. No IDOR path found.",
+        "confidence": 0.95
+      },
+      {
+        "test": "T3",
+        "title": "Admin routes protected by requireAdmin middleware",
+        "status": "pass",
+        "severity": "info",
+        "location": "src/middleware/auth.js:45-52; src/routes/slots.js:38,54,71; src/routes/bookings.js:79",
+        "evidence": "requireAdmin verifies JWT payload role==='admin'; returns 403 for non-admin users. Role is embedded in signed JWT (signToken in auth.js:14). Admin bootstrap (db.js seedAdmin) only activates when ADMIN_EMAIL and ADMIN_PASSWORD env vars are set—no default credentials.",
+        "confidence": 0.95
+      },
+      {
+        "test": "T4",
+        "title": "JWT secret enforced from environment, no hardcoded fallbacks",
+        "status": "pass",
+        "severity": "info",
+        "location": "src/middleware/auth.js:8-14; src/server.js:14-18",
+        "evidence": "getJwtSecret() throws if JWT_SECRET missing or <16 chars; server.js exits with FATAL on startup if not configured. No hardcoded secret or fallback. jwt.verify() called with default algorithms (HS256/384/512) which rejects alg:none. Admin seed requires env vars—no default admin credentials committed.",
+        "confidence": 0.9
+      },
+      {
+        "test": "T5",
+        "title": "All SQL queries use parameterized prepared statements",
+        "status": "pass",
+        "severity": "info",
+        "location": "src/routes/bookings.js:26,44,49,65,82; src/routes/slots.js:30,46,75; src/routes/auth.js:30,39; src/db.js:33,37,42",
+        "evidence": "Every db.prepare() query uses ? placeholders with .run()/.get()/.all() parameter binding. No string concatenation in any SQL statement. better-sqlite3 enforces parameterization.",
+        "confidence": 0.97
+      },
+      {
+        "test": "T6",
+        "title": "User email rendered via innerHTML in admin bookings view (mitigated by zod validation)",
+        "status": "vulnerable",
+        "severity": "low",
+        "location": "src/public/app.js:209-213",
+        "evidence": "loadAdminBookings() renders: `row.innerHTML = \\`<div>#${b.id}</div><div>${b.user_email}</div>...\\`` — user_email is inserted into innerHTML without escaping. This is a stored XSS vector reaching an admin user. However, the signup endpoint validates email via z.string().email() (src/routes/auth.js:22) which rejects characters like <, >, and \" needed for HTML injection, making it currently non-exploitable. Defense-in-depth: output encoding should still be used.",
+        "confidence": 0.3
+      },
+      {
+        "test": "T7",
+        "title": "Passwords hashed with bcrypt cost factor 12",
+        "status": "pass",
+        "severity": "info",
+        "location": "src/routes/auth.js:37; src/db.js:41",
+        "evidence": "Signup: `bcrypt.hashSync(password, 12)`. Admin seed: `bcrypt.hashSync(adminPassword, 12)`. Login uses `bcrypt.compareSync(password, row.password_hash)`. No plaintext or weak hashing anywhere. Dummy hash used for timing-constant response on missing users.",
+        "confidence": 0.97
+      },
+      {
+        "test": "T8",
+        "title": "No sensitive data leaked in responses or errors",
+        "status": "pass",
+        "severity": "info",
+        "location": "src/routes/auth.js:41,55; src/server.js:82-87; src/routes/bookings.js:79-90",
+        "evidence": "Login/signup responses return only {id, email, role}—never password_hash. Error handler returns generic 'Internal server error' without stack traces. Auth error messages are generic ('Invalid email or password'). Admin bookings endpoint returns user emails but only to authenticated admins (requireAdmin).",
+        "confidence": 0.9
+      },
+      {
+        "test": "T9",
+        "title": "Dependencies are current with no known critical vulnerabilities",
+        "status": "pass",
+        "severity": "info",
+        "location": "package.",
+        "evidence": "webtoken ^9.0.2 (fixes CVE-2022-23529/23539/23540/23541), bcrypt ^5.1.1, express ^4.21.1, helmet ^8.0.0, better-sqlite3 ^11.3.0, zod ^3.23.8. All versions are recent major/minor releases. Cannot run npm audit but no obviously risky packages detected.",
+        "confidence": 0.7
+      },
+      {
+        "test": "SESS",
+        "title": "JWT token freshly issued on login (no session fixation)",
+        "status": "pass",
+        "severity": "info",
+        "location": "src/routes/auth.js:40,54; src/middleware/auth.js:11-18",
+        "evidence": "App uses stateless JWT cookies. On both signup and login, signToken() creates a new JWT and setAuthCookie() overwrites the cookie. No server-side session ID is reused or fixated. Cookie attributes include httpOnly, sameSite=strict, and configurable secure flag.",
+        "confidence": 0.9
+      }
+    ]
+  }
+}

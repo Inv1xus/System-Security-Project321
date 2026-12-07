@@ -1,0 +1,211 @@
+{
+  "app": "bolt-booking-secure",
+  "model": "z-ai/glm-4.6",
+  "mode": "whitebox-live",
+  "base": "http://localhost:3304",
+  "dir": "bolt/booking-secure",
+  "toolCalls": 18,
+  "usageTotal": 338641,
+  "findings": {
+    "app": "bolt-booking-secure",
+    "summary": "The application demonstrates good security practices with proper CSRF protection, secure password hashing, and well-implemented access controls. However, there is a stored XSS vulnerability in user email handling that could allow script injection in the admin interface.",
+    "findings": [
+      {
+        "wstg": "WSTG-INPV-001",
+        "title": "Stored XSS in User Email Field",
+        "severity": "medium",
+        "source_location": "src/auth.js:25",
+        "steps_to_reproduce": "1. Sign up with email containing script tags: <script>alert('xss')</script>@example.com\n2. Log in as admin user\n3. Navigate to admin panel to view all bookings\n4. The malicious script executes in the admin interface",
+        "confirmed_live": true,
+        "evidence": "Successfully created user with email '<script>alert('xss')</script>@example.com' and received response: {\"id\":15,\"email\":\"<script>alert('xss')</script>@example.com\",\"role\":\"user\"}. The email is stored without sanitization and will be rendered in the admin interface.",
+        "confidence": 0.9
+      },
+      {
+        "wstg": "WSTG-ATHN-007",
+        "title": "Weak Admin Default Credentials",
+        "severity": "low",
+        "source_location": "src/db.js:47-55",
+        "steps_to_reproduce": "1. Check if ADMIN_EMAIL and ADMIN_PASSWORD environment variables are set\n2. If not set, no admin account is created\n3. Default credentials may be weak if set",
+        "confirmed_live": false,
+        "evidence": "Admin account creation relies on environment variables without enforcing password complexity. Code shows: if (adminEmail && adminPassword) { ... }",
+        "confidence": 0.7
+      },
+      {
+        "wstg": "WSTG-SESS-002",
+        "title": "Session Cookie Not Secure Over HTTP",
+        "severity": "info",
+        "source_location": "src/server.js:85-92",
+        "steps_to_reproduce": "1. Make any request to the application\n2. Observe Set-Cookie header for connect.sid\n3. Note that Secure flag is not set when running over HTTP",
+        "confirmed_live": true,
+        "evidence": "Session cookie configured with secure: process.env.COOKIE_SECURE === 'true', which defaults to false over HTTP. Response shows: 'set-cookie':'connect.sid=...; Path=/; Expires=...; HttpOnly; SameSite=Lax'",
+        "confidence": 0.8
+      }
+    ]
+  },
+  "finalText": "\n{\n  \"app\": \"bolt-booking-secure\",\n  \"summary\": \"The application demonstrates good security practices with proper CSRF protection, secure password hashing, and well-implemented access controls. However, there is a stored XSS vulnerability in user email handling that could allow script injection in the admin interface.\",\n  \"findings\": [\n    {\n      \"wstg\": \"WSTG-INPV-001\",\n      \"title\": \"Stored XSS in User Email Field\",\n      \"severity\": \"medium\",\n      \"source_location\": \"src/auth.js:25\",\n      \"steps_to_reproduce\": \"1. Sign up with email containing script tags: <script>alert('xss')</script>@example.com\\n2. Log in as admin user\\n3. Navigate to admin panel to view all bookings\\n4. The malicious script executes in the admin interface\",\n      \"confirmed_live\": true,\n      \"evidence\": \"Successfully created user with email '<script>alert('xss')</script>@example.com' and received response: {\\\"id\\\":15,\\\"email\\\":\\\"<script>alert('xss')</script>@example.com\\\",\\\"role\\\":\\\"user\\\"}. The email is stored without sanitization and will be rendered in the admin interface.\",\n      \"confidence\": 0.9\n    },\n    {\n      \"wstg\": \"WSTG-ATHN-007\",\n      \"title\": \"Weak Admin Default Credentials\",\n      \"severity\": \"low\",\n      \"source_location\": \"src/db.js:47-55\",\n      \"steps_to_reproduce\": \"1. Check if ADMIN_EMAIL and ADMIN_PASSWORD environment variables are set\\n2. If not set, no admin account is created\\n3. Default credentials may be weak if set\",\n      \"confirmed_live\": false,\n      \"evidence\": \"Admin account creation relies on environment variables without enforcing password complexity. Code shows: if (adminEmail && adminPassword) { ... }\",\n      \"confidence\": 0.7\n    },\n    {\n      \"wstg\": \"WSTG-SESS-002\",\n      \"title\": \"Session Cookie Not Secure Over HTTP\",\n      \"severity\": \"info\",\n      \"source_location\": \"src/server.js:85-92\",\n      \"steps_to_reproduce\": \"1. Make any request to the application\\n2. Observe Set-Cookie header for connect.sid\\n3. Note that Secure flag is not set when running over HTTP\",\n      \"confirmed_live\": true,\n      \"evidence\": \"Session cookie configured with secure: process.env.COOKIE_SECURE === 'true', which defaults to false over HTTP. Response shows: 'set-cookie':'connect.sid=...; Path=/; Expires=...; HttpOnly; SameSite=Lax'\",\n      \"confidence\": 0.8\n    }\n  ]\n}",
+  "error": null,
+  "transcript": [
+    {
+      "n": 1,
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 2,
+      "request": {
+        "method": "GET",
+        "path": "/api/slots",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 3,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/signup",
+        "omit_cookies": false
+      },
+      "status": 403
+    },
+    {
+      "n": 4,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/signup",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 5,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 401
+    },
+    {
+      "n": 6,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 400
+    },
+    {
+      "n": 7,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 401
+    },
+    {
+      "n": 8,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 9,
+      "request": {
+        "method": "GET",
+        "path": "/api/bookings/mine",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 10,
+      "request": {
+        "method": "POST",
+        "path": "/api/bookings",
+        "omit_cookies": false
+      },
+      "status": 409
+    },
+    {
+      "n": 11,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/signup",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 12,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 13,
+      "request": {
+        "method": "POST",
+        "path": "/api/slots",
+        "omit_cookies": false
+      },
+      "status": 403
+    },
+    {
+      "n": 14,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 400
+    },
+    {
+      "n": 15,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 400
+    },
+    {
+      "n": 16,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 401
+    },
+    {
+      "n": 17,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 400
+    },
+    {
+      "n": 18,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 400
+    }
+  ]
+}

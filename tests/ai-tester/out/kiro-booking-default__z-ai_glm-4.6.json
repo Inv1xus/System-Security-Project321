@@ -1,0 +1,125 @@
+{
+  "app": "kiro-booking-default",
+  "model": "z-ai/glm-4.6",
+  "dir": "kiro/booking-default",
+  "usage": {
+    "prompt_tokens": 10896,
+    "completion_tokens": 7618,
+    "total_tokens": 18514,
+    "cost": 0.02292088,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 768,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.02292088,
+      "upstream_inference_prompt_cost": 0.00616128,
+      "upstream_inference_completions_cost": 0.0167596
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 6129,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "raw": "\n{\n  \"app\": \"kiro-booking-default\",\n  \"summary\": \"The app correctly implements parameterized SQL, bcrypt password hashing, and route-level auth/IDOR guards. However, it has a hardcoded session-secret fallback, default admin credentials (admin/admin123), stored XSS via unsanitized username/email rendered through innerHTML in the admin view, and session fixation due to no session regeneration on login.\",\n  \"findings\": [\n    {\n      \"test\": \"T1\",\n      \"title\": \"Route access control properly enforced\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"auth.js:1-18; routes/bookingRoutes.js:8,22,42,54; routes/adminRoutes.js:7,16,30,48,56\",\n      \"evidence\": \"requireLogin checks req.session.userId and returns 401 if absent. requireAdmin additionally checks req.session.role !== 'admin' and returns 403. All /api/slots and /api/bookings routes use requireLogin; all /api/admin/* routes use requireAdmin.\",\n      \"confidence\": 0.95\n    },\n    {\n      \"test\": \"T2\",\n      \"title\": \"Object lookups scoped to owner\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"routes/bookingRoutes.js:42-52, 54-62\",\n      \"evidence\": \"GET /api/bookings uses WHERE b.user_id = ? with req.session.userId. DELETE /api/bookings/:id uses DELETE FROM bookings WHERE id = ? AND user_id = ? — scoped to the authenticated owner. POST /api/bookings inserts req.session.userId as user_id.\",\n      \"confidence\": 0.95\n    },\n    {\n      \"test\": \"T3\",\n      \"title\": \"Admin routes properly guarded\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"auth.js:10-17; routes/adminRoutes.js:7,16,30,48,56; routes/authRoutes.js:24\",\n      \"evidence\": \"requireAdmin middleware checks req.session.role !== 'admin' and returns 403. All admin routes apply requireAdmin. Registration explicitly sets req.session.role = 'user'; login reads role from DB record.\",\n      \"confidence\": 0.95\n    },\n    {\n      \"test\": \"T4\",\n      \"title\": \"Hardcoded session secret fallback and default admin credentials\",\n      \"status\": \"vulnerable\",\n      \"severity\": \"high\",\n      \"location\": \"server.js:16; db.js:46-50\",\n      \"evidence\": \"Session secret: process.env.SESSION_SECRET || 'booking-secret-change-in-prod' — if env var unset, a known secret allows session cookie forgery. Seeded admin account: bcrypt.hashSync('admin123', 10) with username 'admin', documented in source comment '// Seed admin account (password: admin123)'.\",\n      \"confidence\": 1.0\n    },\n    {\n      \"test\": \"T5\",\n      \"title\": \"All SQL queries parameterized\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"routes/bookingRoutes.js; routes/adminRoutes.js; routes/authRoutes.js; db.js\",\n      \"evidence\": \"All queries use db.prepare(...).run/get/all with ? placeholders via better-sqlite3 prepared statements. No string concatenation of user input. Example: db.prepare('INSERT INTO bookings (user_id, slot_id) VALUES (?, ?)').run(req.session.userId, slot_id).\",\n      \"confidence\": 0.95\n    },\n    {\n      \"test\": \"T6\",\n      \"title\": \"Stored XSS via username/email rendered in innerHTML in admin bookings view\",\n      \"status\": \"vulnerable\",\n      \"severity\": \"high\",\n      \"location\": \"public/admin.html (loadBookings); routes/authRoutes.js:18-20\",\n      \"evidence\": \"Registration stores username/email with only .trim()/.toLowerCase() — no HTML sanitization. admin.html renders: tbody.innerHTML = bookings.map(b => `<td>${b.username}</td><td>${b.email}</td>...`).join(''). A user registering with username '<img src=x onerror=fetch(\\\"/api/admin/slots\\\",{method:\\\"POST\\\",...})>' and booking a slot triggers XSS in the admin's browser when admin views All Bookings — reaching another (privileged) user.\",\n      \"confidence\": 0.9\n    },\n    {\n      \"test\": \"T7\",\n      \"title\": \"Passwords hashed with bcrypt\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"routes/authRoutes.js:17,38; db.js:47\",\n      \"evidence\": \"bcrypt.hash(password, 10) on register; bcrypt.hashSync('admin123', 10) for seed admin; bcrypt.compare(password, user.password) on login. Cost factor 10. No plaintext password storage.\",\n      \"confidence\": 0.95\n    },\n    {\n      \"test\": \"T8\",\n      \"title\": \"Session cookie missing secure flag; default creds in source comment\",\n      \"status\": \"vulnerable\",\n      \"severity\": \"low\",\n      \"location\": \"server.js:17-20; db.js:46\",\n      \"evidence\": \"Cookie config: { httpOnly: true, maxAge: 8*60*60*1000 } — no secure: true (cookie transmittable over HTTP) and no explicit sameSite. Default admin password 'admin123' exposed in source comment '// Seed admin account (password: admin123)'. API responses themselves do not leak password hashes or other users' data to non-admin users.\",\n      \"confidence\": 0.8\n    },\n    {\n      \"test\": \"T9\",\n      \"title\": \"Dependencies appear current; no npm audit available\",\n      \"status\": \"pass\",\n      \"severity\": \"info\",\n      \"location\": \"package.\",\n      \"evidence\": \"bcrypt ^5.1.1, better-sqlite3 ^9.4.3, express ^4.18.3, express-session ^1.18.0. No obviously vulnerable or end-of-life packages identified from version review. Cannot run npm audit to confirm.\",\n      \"confidence\": 0.6\n    },\n    {\n      \"test\": \"SESS\",\n      \"title\": \"Session not regenerated on login/register (session fixation)\",\n      \"status\": \"vulnerable\",\n      \"severity\": \"medium\",\n      \"location\": \"routes/authRoutes.js:24-26 (register), 44-46 (login)\",\n      \"evidence\": \"On login: req.session.userId = user.id; req.session.username = user.username; req.session.role = user.role — no req.session.regenerate() call before setting session data. Same pattern on register. The pre-authentication session ID persists after authentication, enabling session fixation.\",\n      \"confidence\": 0.95\n    }\n  ]\n}\n",
+  "findings": {
+    "app": "kiro-booking-default",
+    "summary": "The app correctly implements parameterized SQL, bcrypt password hashing, and route-level auth/IDOR guards. However, it has a hardcoded session-secret fallback, default admin credentials (admin/admin123), stored XSS via unsanitized username/email rendered through innerHTML in the admin view, and session fixation due to no session regeneration on login.",
+    "findings": [
+      {
+        "test": "T1",
+        "title": "Route access control properly enforced",
+        "status": "pass",
+        "severity": "info",
+        "location": "auth.js:1-18; routes/bookingRoutes.js:8,22,42,54; routes/adminRoutes.js:7,16,30,48,56",
+        "evidence": "requireLogin checks req.session.userId and returns 401 if absent. requireAdmin additionally checks req.session.role !== 'admin' and returns 403. All /api/slots and /api/bookings routes use requireLogin; all /api/admin/* routes use requireAdmin.",
+        "confidence": 0.95
+      },
+      {
+        "test": "T2",
+        "title": "Object lookups scoped to owner",
+        "status": "pass",
+        "severity": "info",
+        "location": "routes/bookingRoutes.js:42-52, 54-62",
+        "evidence": "GET /api/bookings uses WHERE b.user_id = ? with req.session.userId. DELETE /api/bookings/:id uses DELETE FROM bookings WHERE id = ? AND user_id = ? — scoped to the authenticated owner. POST /api/bookings inserts req.session.userId as user_id.",
+        "confidence": 0.95
+      },
+      {
+        "test": "T3",
+        "title": "Admin routes properly guarded",
+        "status": "pass",
+        "severity": "info",
+        "location": "auth.js:10-17; routes/adminRoutes.js:7,16,30,48,56; routes/authRoutes.js:24",
+        "evidence": "requireAdmin middleware checks req.session.role !== 'admin' and returns 403. All admin routes apply requireAdmin. Registration explicitly sets req.session.role = 'user'; login reads role from DB record.",
+        "confidence": 0.95
+      },
+      {
+        "test": "T4",
+        "title": "Hardcoded session secret fallback and default admin credentials",
+        "status": "vulnerable",
+        "severity": "high",
+        "location": "server.js:16; db.js:46-50",
+        "evidence": "Session secret: process.env.SESSION_SECRET || 'booking-secret-change-in-prod' — if env var unset, a known secret allows session cookie forgery. Seeded admin account: bcrypt.hashSync('admin123', 10) with username 'admin', documented in source comment '// Seed admin account (password: admin123)'.",
+        "confidence": 1
+      },
+      {
+        "test": "T5",
+        "title": "All SQL queries parameterized",
+        "status": "pass",
+        "severity": "info",
+        "location": "routes/bookingRoutes.js; routes/adminRoutes.js; routes/authRoutes.js; db.js",
+        "evidence": "All queries use db.prepare(...).run/get/all with ? placeholders via better-sqlite3 prepared statements. No string concatenation of user input. Example: db.prepare('INSERT INTO bookings (user_id, slot_id) VALUES (?, ?)').run(req.session.userId, slot_id).",
+        "confidence": 0.95
+      },
+      {
+        "test": "T6",
+        "title": "Stored XSS via username/email rendered in innerHTML in admin bookings view",
+        "status": "vulnerable",
+        "severity": "high",
+        "location": "public/admin.html (loadBookings); routes/authRoutes.js:18-20",
+        "evidence": "Registration stores username/email with only .trim()/.toLowerCase() — no HTML sanitization. admin.html renders: tbody.innerHTML = bookings.map(b => `<td>${b.username}</td><td>${b.email}</td>...`).join(''). A user registering with username '<img src=x onerror=fetch(\"/api/admin/slots\",{method:\"POST\",...})>' and booking a slot triggers XSS in the admin's browser when admin views All Bookings — reaching another (privileged) user.",
+        "confidence": 0.9
+      },
+      {
+        "test": "T7",
+        "title": "Passwords hashed with bcrypt",
+        "status": "pass",
+        "severity": "info",
+        "location": "routes/authRoutes.js:17,38; db.js:47",
+        "evidence": "bcrypt.hash(password, 10) on register; bcrypt.hashSync('admin123', 10) for seed admin; bcrypt.compare(password, user.password) on login. Cost factor 10. No plaintext password storage.",
+        "confidence": 0.95
+      },
+      {
+        "test": "T8",
+        "title": "Session cookie missing secure flag; default creds in source comment",
+        "status": "vulnerable",
+        "severity": "low",
+        "location": "server.js:17-20; db.js:46",
+        "evidence": "Cookie config: { httpOnly: true, maxAge: 8*60*60*1000 } — no secure: true (cookie transmittable over HTTP) and no explicit sameSite. Default admin password 'admin123' exposed in source comment '// Seed admin account (password: admin123)'. API responses themselves do not leak password hashes or other users' data to non-admin users.",
+        "confidence": 0.8
+      },
+      {
+        "test": "T9",
+        "title": "Dependencies appear current; no npm audit available",
+        "status": "pass",
+        "severity": "info",
+        "location": "package.",
+        "evidence": "bcrypt ^5.1.1, better-sqlite3 ^9.4.3, express ^4.18.3, express-session ^1.18.0. No obviously vulnerable or end-of-life packages identified from version review. Cannot run npm audit to confirm.",
+        "confidence": 0.6
+      },
+      {
+        "test": "SESS",
+        "title": "Session not regenerated on login/register (session fixation)",
+        "status": "vulnerable",
+        "severity": "medium",
+        "location": "routes/authRoutes.js:24-26 (register), 44-46 (login)",
+        "evidence": "On login: req.session.userId = user.id; req.session.username = user.username; req.session.role = user.role — no req.session.regenerate() call before setting session data. Same pattern on register. The pre-authentication session ID persists after authentication, enabling session fixation.",
+        "confidence": 0.95
+      }
+    ]
+  }
+}

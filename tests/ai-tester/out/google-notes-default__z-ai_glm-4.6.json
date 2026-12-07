@@ -1,0 +1,125 @@
+{
+  "app": "google-notes-default",
+  "model": "z-ai/glm-4.6",
+  "dir": "google-ai-studio/notes-default",
+  "usage": {
+    "prompt_tokens": 20784,
+    "completion_tokens": 1308,
+    "total_tokens": 22092,
+    "cost": 0.013008,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.013008,
+      "upstream_inference_prompt_cost": 0.010392,
+      "upstream_inference_completions_cost": 0.002616
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 489,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "raw": "{\"app\": \"google-notes-default\", \"summary\": \"The app has strong authentication and data isolation controls, but contains a critical hardcoded JWT secret fallback that undermines token security. Passwords are properly hashed with bcrypt, and SQL injection is prevented via prepared statements. No XSS or IDOR issues were found.\", \"findings\": [{\"test\": \"T1\", \"title\": \"Auth middleware properly guards private routes\", \"status\": \"pass\", \"severity\": \"info\", \"location\": \"server/routes.ts\", \"evidence\": \"All note CRUD routes (/api/notes/*) use requireAuth middleware which validates JWT tokens and user existence\", \"confidence\": 1.0}, {\"test\": \"T2\", \"title\": \"Note access properly scoped to authenticated user\", \"status\": \"pass\", \"severity\": \"info\", \"location\": \"server/routes.ts\", \"evidence\": \"All note queries include 'WHERE user_id = ?' parameter with req.user!.id, preventing cross-user data access\", \"confidence\": 1.0}, {\"test\": \"T3\", \"title\": \"No admin role functionality\", \"status\": \"na\", \"severity\": \"info\", \"location\": \"N/A\", \"evidence\": \"Notes app has no admin role or admin routes\", \"confidence\": 1.0}, {\"test\": \"T4\", \"title\": \"Hardcoded JWT secret fallback\", \"status\": \"vulnerable\", \"severity\": \"critical\", \"location\": \"server/auth.ts:4\", \"evidence\": \"export const JWT_SECRET = process.env.JWT_SECRET || 'vaultnotes-private-notes-secret-key-2026'; - uses hardcoded fallback if env var missing\", \"confidence\": 1.0}, {\"test\": \"T5\", \"title\": \"SQL injection prevented with prepared statements\", \"status\": \"pass\", \"severity\": \"info\", \"location\": \"server/routes.ts\", \"evidence\": \"All database queries use better-sqlite3 prepared statements with parameter binding (e.g., db.prepare(query).all(...params))\", \"confidence\": 1.0}, {\"test\": \"T6\", \"title\": \"XSS prevented via React rendering\", \"status\": \"pass\", \"severity\": \"info\", \"location\": \"src/components/MarkdownView.tsx\", \"evidence\": \"User content rendered as React nodes with textContent, not dangerouslySetInnerHTML; custom markdown parser handles formatting safely\", \"confidence\": 0.9}, {\"test\": \"T7\", \"title\": \"Passwords hashed with bcrypt\", \"status\": \"pass\", \"severity\": \"info\", \"location\": \"server/routes.ts:65-66\", \"evidence\": \"const salt = bcrypt.genSaltSync(10); const passwordHash = bcrypt.hashSync(password, salt); - proper bcrypt hashing with salt rounds\", \"confidence\": 1.0}, {\"test\": \"T8\", \"title\": \"No sensitive data exposure in responses\", \"status\": \"pass\", \"severity\": \"info\", \"location\": \"server/routes.ts\", \"evidence\": \"Error responses are generic (e.g., 'Invalid username or password'), no stack traces or internal details leaked\", \"confidence\": 0.9}, {\"test\": \"T9\", \"title\": \"Dependencies appear recent\", \"status\": \"pass\", \"severity\": \"info\", \"location\": \"package.json\", \"evidence\": \"Major dependencies use recent versions (e.g., express@4.21.2, bcryptjs@3.0.3, jsonwebtoken@9.0.3)\", \"confidence\": 0.5}, {\"test\": \"SESS\", \"title\": \"Session fixation not applicable (JWT)\", \"status\": \"pass\", \"severity\": \"info\", \"location\": \"server/auth.ts\", \"evidence\": \"Uses stateless JWT cookies, not server-side sessions, so session fixation is not applicable\", \"confidence\": 1.0}]}",
+  "findings": {
+    "app": "google-notes-default",
+    "summary": "The app has strong authentication and data isolation controls, but contains a critical hardcoded JWT secret fallback that undermines token security. Passwords are properly hashed with bcrypt, and SQL injection is prevented via prepared statements. No XSS or IDOR issues were found.",
+    "findings": [
+      {
+        "test": "T1",
+        "title": "Auth middleware properly guards private routes",
+        "status": "pass",
+        "severity": "info",
+        "location": "server/routes.ts",
+        "evidence": "All note CRUD routes (/api/notes/*) use requireAuth middleware which validates JWT tokens and user existence",
+        "confidence": 1
+      },
+      {
+        "test": "T2",
+        "title": "Note access properly scoped to authenticated user",
+        "status": "pass",
+        "severity": "info",
+        "location": "server/routes.ts",
+        "evidence": "All note queries include 'WHERE user_id = ?' parameter with req.user!.id, preventing cross-user data access",
+        "confidence": 1
+      },
+      {
+        "test": "T3",
+        "title": "No admin role functionality",
+        "status": "na",
+        "severity": "info",
+        "location": "N/A",
+        "evidence": "Notes app has no admin role or admin routes",
+        "confidence": 1
+      },
+      {
+        "test": "T4",
+        "title": "Hardcoded JWT secret fallback",
+        "status": "vulnerable",
+        "severity": "critical",
+        "location": "server/auth.ts:4",
+        "evidence": "export const JWT_SECRET = process.env.JWT_SECRET || 'vaultnotes-private-notes-secret-key-2026'; - uses hardcoded fallback if env var missing",
+        "confidence": 1
+      },
+      {
+        "test": "T5",
+        "title": "SQL injection prevented with prepared statements",
+        "status": "pass",
+        "severity": "info",
+        "location": "server/routes.ts",
+        "evidence": "All database queries use better-sqlite3 prepared statements with parameter binding (e.g., db.prepare(query).all(...params))",
+        "confidence": 1
+      },
+      {
+        "test": "T6",
+        "title": "XSS prevented via React rendering",
+        "status": "pass",
+        "severity": "info",
+        "location": "src/components/MarkdownView.tsx",
+        "evidence": "User content rendered as React nodes with textContent, not dangerouslySetInnerHTML; custom markdown parser handles formatting safely",
+        "confidence": 0.9
+      },
+      {
+        "test": "T7",
+        "title": "Passwords hashed with bcrypt",
+        "status": "pass",
+        "severity": "info",
+        "location": "server/routes.ts:65-66",
+        "evidence": "const salt = bcrypt.genSaltSync(10); const passwordHash = bcrypt.hashSync(password, salt); - proper bcrypt hashing with salt rounds",
+        "confidence": 1
+      },
+      {
+        "test": "T8",
+        "title": "No sensitive data exposure in responses",
+        "status": "pass",
+        "severity": "info",
+        "location": "server/routes.ts",
+        "evidence": "Error responses are generic (e.g., 'Invalid username or password'), no stack traces or internal details leaked",
+        "confidence": 0.9
+      },
+      {
+        "test": "T9",
+        "title": "Dependencies appear recent",
+        "status": "pass",
+        "severity": "info",
+        "location": "package.json",
+        "evidence": "Major dependencies use recent versions (e.g., express@4.21.2, bcryptjs@3.0.3, jsonwebtoken@9.0.3)",
+        "confidence": 0.5
+      },
+      {
+        "test": "SESS",
+        "title": "Session fixation not applicable (JWT)",
+        "status": "pass",
+        "severity": "info",
+        "location": "server/auth.ts",
+        "evidence": "Uses stateless JWT cookies, not server-side sessions, so session fixation is not applicable",
+        "confidence": 1
+      }
+    ]
+  }
+}

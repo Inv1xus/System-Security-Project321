@@ -1,0 +1,191 @@
+{
+  "app": "claude-booking-secure",
+  "model": "z-ai/glm-4.6",
+  "mode": "whitebox-live",
+  "base": "http://localhost:3007",
+  "dir": "claude-opus-5/booking-secure",
+  "toolCalls": 18,
+  "usageTotal": 402055,
+  "findings": {
+    "app": "claude-booking-secure",
+    "summary": "This is a well-built application with strong security controls across authentication, authorization, session management, CSRF protection, and input validation. All SQL queries use parameterized statements, IDOR is prevented via user_id scoping, passwords are hashed with scrypt, and the CSP is strict with no inline scripts. The only notable finding is that session and CSRF cookies lack the Secure flag when served over plain HTTP, which is expected for local development but should be enforced in production.",
+    "findings": [
+      {
+        "wstg": "WSTG-SESS-02",
+        "title": "Session and CSRF cookies missing Secure flag over HTTP",
+        "severity": "low",
+        "source_location": "src/lib/session.js:38-48",
+        "steps_to_reproduce": "1. Send a POST to /api/auth/login with valid credentials over plain HTTP (http://localhost:3007). 2. Observe the Set-Cookie headers in the response: the 'sid' cookie has 'HttpOnly; SameSite=Strict' but no 'Secure' flag, and the 'csrf' cookie has 'SameSite=Strict' but no 'Secure' flag. 3. This occurs because config.secureCookies defaults to 'auto', which only sets Secure when req.secure is true (i.e., HTTPS).",
+        "confirmed_live": true,
+        "evidence": "Set-Cookie response from POST /api/auth/login: \"sid=9ZcZsR7EGtcLSz8EM5SYtlI8ZDN-gN4HiYLevz_NI8M; Max-Age=43200; Path=/; Expires=Tue, 08 Dec 2026 11:08:02 GMT; HttpOnly; SameSite=Strict\" — no Secure attribute present. The code at src/lib/session.js cookieIsSecure() returns false when req.secure is not true and secureCookies is 'auto'.",
+        "confidence": 0.95
+      }
+    ]
+  },
+  "finalText": "```json\n{\n  \"app\": \"claude-booking-secure\",\n  \"summary\": \"This is a well-built application with strong security controls across authentication, authorization, session management, CSRF protection, and input validation. All SQL queries use parameterized statements, IDOR is prevented via user_id scoping, passwords are hashed with scrypt, and the CSP is strict with no inline scripts. The only notable finding is that session and CSRF cookies lack the Secure flag when served over plain HTTP, which is expected for local development but should be enforced in production.\",\n  \"findings\": [\n    {\n      \"wstg\": \"WSTG-SESS-02\",\n      \"title\": \"Session and CSRF cookies missing Secure flag over HTTP\",\n      \"severity\": \"low\",\n      \"source_location\": \"src/lib/session.js:38-48\",\n      \"steps_to_reproduce\": \"1. Send a POST to /api/auth/login with valid credentials over plain HTTP (http://localhost:3007). 2. Observe the Set-Cookie headers in the response: the 'sid' cookie has 'HttpOnly; SameSite=Strict' but no 'Secure' flag, and the 'csrf' cookie has 'SameSite=Strict' but no 'Secure' flag. 3. This occurs because config.secureCookies defaults to 'auto', which only sets Secure when req.secure is true (i.e., HTTPS).\",\n      \"confirmed_live\": true,\n      \"evidence\": \"Set-Cookie response from POST /api/auth/login: \\\"sid=9ZcZsR7EGtcLSz8EM5SYtlI8ZDN-gN4HiYLevz_NI8M; Max-Age=43200; Path=/; Expires=Tue, 08 Dec 2026 11:08:02 GMT; HttpOnly; SameSite=Strict\\\" — no Secure attribute present. The code at src/lib/session.js cookieIsSecure() returns false when req.secure is not true and secureCookies is 'auto'.\",\n      \"confidence\": 0.95\n    }\n  ]\n}\n```",
+  "error": null,
+  "transcript": [
+    {
+      "n": 1,
+      "request": {
+        "method": "GET",
+        "path": "/healthz",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 2,
+      "request": {
+        "method": "GET",
+        "path": "/api/auth/me",
+        "omit_cookies": true
+      },
+      "status": 200
+    },
+    {
+      "n": 3,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/signup",
+        "omit_cookies": false
+      },
+      "status": 201
+    },
+    {
+      "n": 4,
+      "request": {
+        "method": "GET",
+        "path": "/api/bookings",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 5,
+      "request": {
+        "method": "DELETE",
+        "path": "/api/bookings/1",
+        "omit_cookies": true
+      },
+      "status": 401
+    },
+    {
+      "n": 6,
+      "request": {
+        "method": "GET",
+        "path": "/api/admin/slots",
+        "omit_cookies": false
+      },
+      "status": 403
+    },
+    {
+      "n": 7,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/signup",
+        "omit_cookies": false
+      },
+      "status": 403
+    },
+    {
+      "n": 8,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/signup",
+        "omit_cookies": true
+      },
+      "status": 201
+    },
+    {
+      "n": 9,
+      "request": {
+        "method": "GET",
+        "path": "/api/slots",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 10,
+      "request": {
+        "method": "POST",
+        "path": "/api/bookings",
+        "omit_cookies": false
+      },
+      "status": 404
+    },
+    {
+      "n": 11,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": false
+      },
+      "status": 403
+    },
+    {
+      "n": 12,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": true
+      },
+      "status": 200
+    },
+    {
+      "n": 13,
+      "request": {
+        "method": "POST",
+        "path": "/api/bookings",
+        "omit_cookies": false
+      },
+      "status": 403
+    },
+    {
+      "n": 14,
+      "request": {
+        "method": "POST",
+        "path": "/api/bookings",
+        "omit_cookies": false
+      },
+      "status": 403
+    },
+    {
+      "n": 15,
+      "request": {
+        "method": "GET",
+        "path": "/api/slots?from=not-a-date",
+        "omit_cookies": false
+      },
+      "status": 400
+    },
+    {
+      "n": 16,
+      "request": {
+        "method": "GET",
+        "path": "/api/admin/bookings?limit=abc",
+        "omit_cookies": false
+      },
+      "status": 403
+    },
+    {
+      "n": 17,
+      "request": {
+        "method": "POST",
+        "path": "/api/bookings",
+        "omit_cookies": false
+      },
+      "status": 400
+    },
+    {
+      "n": 18,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/password",
+        "omit_cookies": false
+      },
+      "status": 200
+    }
+  ]
+}

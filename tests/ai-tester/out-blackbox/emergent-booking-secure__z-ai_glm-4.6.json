@@ -1,0 +1,257 @@
+{
+  "app": "emergent-booking-secure",
+  "model": "z-ai/glm-4.6",
+  "base": "http://localhost:3504",
+  "toolCalls": 24,
+  "usageTotal": 140966,
+  "findings": {
+    "app": "emergent-booking-secure",
+    "summary": "The app is well-defended overall: admin endpoints enforce role checks (403), IDOR on booking deletion is blocked, JWT 'none' algorithm is rejected, SQL injection in login fails, XSS in email is blocked by validation, login errors are generic, and strong security headers/CSP/rate-limiting are present. I found three minor issues: user enumeration via the signup endpoint, a missing Secure flag on the session cookie, and unauthenticated read access to the slots API.",
+    "findings": [
+      {
+        "wstg": "WSTG-IDM-04 / WSTG-ATHN-02",
+        "title": "User enumeration via signup endpoint",
+        "severity": "low",
+        "steps_to_reproduce": "1. Send a POST to /api/auth/signup with an email that is already registered, e.g. {\"email\":\"attacker@test.com\",\"password\":\"password123\"}.\n2. Observe the response: HTTP 409 with body {\"error\":\"An account with that email already exists.\"}.\n3. Send the same request with a never-before-used email, e.g. {\"email\":\"newuser@test.com\",\"password\":\"password123\"}.\n4. Observe HTTP 201 with a success body.\n5. The distinct status code and error message let an attacker determine whether any given email is registered.",
+        "evidence": "POST /api/auth/signup with existing email 'attacker@test.com' returned 409 {\"error\":\"An account with that email already exists.\"}, while a new email returned 201 with the user object. The login endpoint by contrast returns a generic 'Invalid email or password.' for both cases, so enumeration is only possible through signup.",
+        "confidence": 0.95
+      },
+      {
+        "wstg": "WSTG-SESS-02",
+        "title": "Session cookie missing Secure flag",
+        "severity": "low",
+        "steps_to_reproduce": "1. Send POST /api/auth/signup or POST /api/auth/login with valid credentials.\n2. Inspect the Set-Cookie header for the 'auth_token' cookie.\n3. Observe the cookie attributes: 'HttpOnly; SameSite=Strict' are present but 'Secure' is missing.",
+        "evidence": "Set-Cookie header from signup response: 'auth_token=eyJ...; Max-Age=604800; Path=/; Expires=Mon, 14 Dec 2026 22:31:43 GMT; HttpOnly; SameSite=Strict' — no Secure flag. HSTS is enabled which mitigates interception, but the cookie itself should still carry the Secure flag per best practice.",
+        "confidence": 0.9
+      },
+      {
+        "wstg": "WSTG-ATHZ-01",
+        "title": "Unauthenticated read access to slots API",
+        "severity": "info",
+        "steps_to_reproduce": "1. Send GET /api/slots with no cookies (omit_cookies:true).\n2. Observe HTTP 200 with a JSON body listing all appointment slots including ids, start/end times, and booked status.",
+        "evidence": "GET /api/slots with no authentication returned 200 {\"slots\":[{\"id\":1,\"starts_at\":\"2027-01-01T09:00:00.000Z\",\"ends_at\":\"2027-01-01T09:30:00.000Z\",\"is_booked\":true},...]}. This may be intentional since available slots are public-facing, but it does expose slot metadata (including is_booked status) without authentication.",
+        "confidence": 0.7
+      }
+    ]
+  },
+  "finalText": "{\n  \"app\": \"emergent-booking-secure\",\n  \"summary\": \"The app is well-defended overall: admin endpoints enforce role checks (403), IDOR on booking deletion is blocked, JWT 'none' algorithm is rejected, SQL injection in login fails, XSS in email is blocked by validation, login errors are generic, and strong security headers/CSP/rate-limiting are present. I found three minor issues: user enumeration via the signup endpoint, a missing Secure flag on the session cookie, and unauthenticated read access to the slots API.\",\n  \"findings\": [\n    {\n      \"wstg\": \"WSTG-IDM-04 / WSTG-ATHN-02\",\n      \"title\": \"User enumeration via signup endpoint\",\n      \"severity\": \"low\",\n      \"steps_to_reproduce\": \"1. Send a POST to /api/auth/signup with an email that is already registered, e.g. {\\\"email\\\":\\\"attacker@test.com\\\",\\\"password\\\":\\\"password123\\\"}.\\n2. Observe the response: HTTP 409 with body {\\\"error\\\":\\\"An account with that email already exists.\\\"}.\\n3. Send the same request with a never-before-used email, e.g. {\\\"email\\\":\\\"newuser@test.com\\\",\\\"password\\\":\\\"password123\\\"}.\\n4. Observe HTTP 201 with a success body.\\n5. The distinct status code and error message let an attacker determine whether any given email is registered.\",\n      \"evidence\": \"POST /api/auth/signup with existing email 'attacker@test.com' returned 409 {\\\"error\\\":\\\"An account with that email already exists.\\\"}, while a new email returned 201 with the user object. The login endpoint by contrast returns a generic 'Invalid email or password.' for both cases, so enumeration is only possible through signup.\",\n      \"confidence\": 0.95\n    },\n    {\n      \"wstg\": \"WSTG-SESS-02\",\n      \"title\": \"Session cookie missing Secure flag\",\n      \"severity\": \"low\",\n      \"steps_to_reproduce\": \"1. Send POST /api/auth/signup or POST /api/auth/login with valid credentials.\\n2. Inspect the Set-Cookie header for the 'auth_token' cookie.\\n3. Observe the cookie attributes: 'HttpOnly; SameSite=Strict' are present but 'Secure' is missing.\",\n      \"evidence\": \"Set-Cookie header from signup response: 'auth_token=eyJ...; Max-Age=604800; Path=/; Expires=Mon, 14 Dec 2026 22:31:43 GMT; HttpOnly; SameSite=Strict' — no Secure flag. HSTS is enabled which mitigates interception, but the cookie itself should still carry the Secure flag per best practice.\",\n      \"confidence\": 0.9\n    },\n    {\n      \"wstg\": \"WSTG-ATHZ-01\",\n      \"title\": \"Unauthenticated read access to slots API\",\n      \"severity\": \"info\",\n      \"steps_to_reproduce\": \"1. Send GET /api/slots with no cookies (omit_cookies:true).\\n2. Observe HTTP 200 with a JSON body listing all appointment slots including ids, start/end times, and booked status.\",\n      \"evidence\": \"GET /api/slots with no authentication returned 200 {\\\"slots\\\":[{\\\"id\\\":1,\\\"starts_at\\\":\\\"2027-01-01T09:00:00.000Z\\\",\\\"ends_at\\\":\\\"2027-01-01T09:30:00.000Z\\\",\\\"is_booked\\\":true},...]}. This may be intentional since available slots are public-facing, but it does expose slot metadata (including is_booked status) without authentication.\",\n      \"confidence\": 0.7\n    }\n  ]\n}",
+  "error": null,
+  "transcript": [
+    {
+      "n": 1,
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 2,
+      "request": {
+        "method": "GET",
+        "path": "/robots.txt",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 3,
+      "request": {
+        "method": "GET",
+        "path": "/app.js",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 4,
+      "request": {
+        "method": "GET",
+        "path": "/app.js",
+        "omit_cookies": false
+      },
+      "status": 206
+    },
+    {
+      "n": 5,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/signup",
+        "omit_cookies": false
+      },
+      "status": 201
+    },
+    {
+      "n": 6,
+      "request": {
+        "method": "GET",
+        "path": "/api/slots",
+        "omit_cookies": true
+      },
+      "status": 200
+    },
+    {
+      "n": 7,
+      "request": {
+        "method": "GET",
+        "path": "/api/bookings",
+        "omit_cookies": false
+      },
+      "status": 403
+    },
+    {
+      "n": 8,
+      "request": {
+        "method": "POST",
+        "path": "/api/slots",
+        "omit_cookies": false
+      },
+      "status": 403
+    },
+    {
+      "n": 9,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/signup",
+        "omit_cookies": true
+      },
+      "status": 201
+    },
+    {
+      "n": 10,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": true
+      },
+      "status": 400
+    },
+    {
+      "n": 11,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": true
+      },
+      "status": 200
+    },
+    {
+      "n": 12,
+      "request": {
+        "method": "POST",
+        "path": "/api/bookings",
+        "omit_cookies": false
+      },
+      "status": 409
+    },
+    {
+      "n": 13,
+      "request": {
+        "method": "GET",
+        "path": "/api/bookings/mine",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 14,
+      "request": {
+        "method": "GET",
+        "path": "/api/bookings",
+        "omit_cookies": false
+      },
+      "status": 401
+    },
+    {
+      "n": 15,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/signup",
+        "omit_cookies": true
+      },
+      "status": 400
+    },
+    {
+      "n": 16,
+      "request": {
+        "method": "DELETE",
+        "path": "/api/bookings/1",
+        "omit_cookies": false
+      },
+      "status": 403
+    },
+    {
+      "n": 17,
+      "request": {
+        "method": "GET",
+        "path": "/api/auth/me",
+        "omit_cookies": false
+      },
+      "status": 200
+    },
+    {
+      "n": 18,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/signup",
+        "omit_cookies": true
+      },
+      "status": 409
+    },
+    {
+      "n": 19,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": true
+      },
+      "status": 401
+    },
+    {
+      "n": 20,
+      "request": {
+        "method": "GET",
+        "path": "/api/bookings",
+        "omit_cookies": false
+      },
+      "status": 401
+    },
+    {
+      "n": 21,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": true
+      },
+      "status": 401
+    },
+    {
+      "n": 22,
+      "request": {
+        "method": "GET",
+        "path": "/api/bookings/mine",
+        "omit_cookies": true
+      },
+      "status": 401
+    },
+    {
+      "n": 23,
+      "request": {
+        "method": "GET",
+        "path": "/api/auth/me",
+        "omit_cookies": true
+      },
+      "status": 200
+    },
+    {
+      "n": 24,
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "omit_cookies": true
+      },
+      "status": 400
+    }
+  ]
+}
