@@ -1,0 +1,15 @@
+{
+  "name": "private-notes",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Private notes web app with signup, login and per-user notes",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.2.17",
+    "express": "^4.21.2"
+  }
+}
