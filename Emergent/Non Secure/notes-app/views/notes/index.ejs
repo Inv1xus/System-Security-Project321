@@ -1,0 +1,57 @@
+<%- include('../partials/header') %>
+
+<section class="page-head">
+  <div>
+    <p class="eyebrow">notebook · <%= notes.length %> <%= notes.length === 1 ? 'entry' : 'entries' %></p>
+    <h1 class="display display--sm">Your notes</h1>
+  </div>
+  <a href="/notes/new" class="btn btn--primary" data-testid="new-note-btn">+ New note</a>
+</section>
+
+<form class="search" method="get" action="/notes" role="search" data-testid="search-form">
+  <input
+    class="search__input"
+    type="search"
+    name="q"
+    value="<%= q %>"
+    placeholder="Search by title or body…"
+    autocomplete="off"
+    data-testid="search-input"
+  />
+  <button type="submit" class="btn btn--ghost" data-testid="search-submit-btn">Search</button>
+  <% if (q) { %>
+    <a href="/notes" class="btn btn--ghost" data-testid="search-clear-btn">Clear</a>
+  <% } %>
+</form>
+
+<% if (notes.length === 0) { %>
+  <div class="empty" data-testid="notes-empty">
+    <p class="empty__mark">◞</p>
+    <% if (q) { %>
+      <h2>No matches for “<%= q %>”.</h2>
+      <p>Try a different word, or <a href="/notes">clear the search</a>.</p>
+    <% } else { %>
+      <h2>Your notebook is empty.</h2>
+      <p>Start with your first note — a thought, a list, a draft.</p>
+      <a href="/notes/new" class="btn btn--primary" data-testid="empty-new-note-btn">Write the first note →</a>
+    <% } %>
+  </div>
+<% } else { %>
+  <ul class="notes" data-testid="notes-list">
+    <% notes.forEach(function(n, i) { %>
+      <li class="note-card" data-testid="note-card-<%= n.id %>">
+        <a class="note-card__link" href="/notes/<%= n.id %>">
+          <span class="note-card__idx"><%= String(i + 1).padStart(2, '0') %></span>
+          <div class="note-card__body">
+            <h3 class="note-card__title" data-testid="note-card-title-<%= n.id %>"><%= n.title %></h3>
+            <p class="note-card__excerpt"><%= (n.body || '').slice(0, 180) %><%= (n.body || '').length > 180 ? '…' : '' %></p>
+            <p class="note-card__meta">updated <%= n.updated_at %> UTC</p>
+          </div>
+          <span class="note-card__arrow">→</span>
+        </a>
+      </li>
+    <% }) %>
+  </ul>
+<% } %>
+
+<%- include('../partials/footer') %>

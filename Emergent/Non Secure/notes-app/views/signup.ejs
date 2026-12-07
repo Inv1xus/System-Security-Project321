@@ -1,0 +1,29 @@
+<%- include('partials/header') %>
+
+<section class="auth">
+  <div class="auth__left">
+    <p class="eyebrow">00 — begin</p>
+    <h1 class="display">Start a <br/><em>private notebook.</em></h1>
+    <p class="lede">Pick a username and a password of at least 8 characters. Nothing leaves the server.</p>
+  </div>
+
+  <form class="auth__form" method="post" action="/signup" data-testid="signup-form">
+    <% if (error) { %>
+      <div class="field-error" data-testid="signup-error"><%= error %></div>
+    <% } %>
+    <label class="field">
+      <span class="field__label">Username</span>
+      <input class="field__input" type="text" name="username" value="<%= username %>" autocomplete="username" required autofocus minlength="3" maxlength="32" data-testid="signup-username-input" />
+      <span class="field__hint">3–32 chars: letters, numbers, dot, dash, underscore.</span>
+    </label>
+    <label class="field">
+      <span class="field__label">Password</span>
+      <input class="field__input" type="password" name="password" autocomplete="new-password" required minlength="8" data-testid="signup-password-input" />
+      <span class="field__hint">Minimum 8 characters.</span>
+    </label>
+    <button type="submit" class="btn btn--primary btn--block" data-testid="signup-submit-btn">Create account →</button>
+    <p class="auth__alt">Already have one? <a href="/login" data-testid="go-login-link">Sign in</a></p>
+  </form>
+</section>
+
+<%- include('partials/footer') %>

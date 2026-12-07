@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Appointment Booking</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">◐</span>
+        <span>Appointments</span>
+      </div>
+      <nav id="nav" class="nav" data-testid="main-nav"></nav>
+    </header>
+
+    <main class="shell">
+      <div id="flash" class="flash" role="status" aria-live="polite"></div>
+
+      <!-- Auth view -->
+      <section id="view-auth" class="view" hidden>
+        <div class="card auth-card">
+          <div class="tabs" role="tablist">
+            <button type="button" class="tab is-active" data-tab="login" data-testid="tab-login">Log in</button>
+            <button type="button" class="tab" data-tab="signup" data-testid="tab-signup">Sign up</button>
+          </div>
+
+          <form id="form-login" class="auth-form" data-testid="login-form">
+            <label>Email
+              <input type="email" name="email" autocomplete="email" required data-testid="login-email" />
+            </label>
+            <label>Password
+              <input type="password" name="password" autocomplete="current-password" minlength="8" required data-testid="login-password" />
+            </label>
+            <button class="btn btn-primary" type="submit" data-testid="login-submit">Log in</button>
+          </form>
+
+          <form id="form-signup" class="auth-form" hidden data-testid="signup-form">
+            <label>Email
+              <input type="email" name="email" autocomplete="email" required data-testid="signup-email" />
+            </label>
+            <label>Password (min 8 chars)
+              <input type="password" name="password" autocomplete="new-password" minlength="8" required data-testid="signup-password" />
+            </label>
+            <button class="btn btn-primary" type="submit" data-testid="signup-submit">Create account</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- User view -->
+      <section id="view-user" class="view" hidden>
+        <div class="grid">
+          <div class="card">
+            <h2>Available slots</h2>
+            <div id="available-slots" class="slot-list" data-testid="available-slots"></div>
+          </div>
+          <div class="card">
+            <h2>My bookings</h2>
+            <div id="my-bookings" class="slot-list" data-testid="my-bookings"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Admin view -->
+      <section id="view-admin" class="view" hidden>
+        <div class="grid">
+          <div class="card">
+            <h2>Add a slot</h2>
+            <form id="form-add-slot" class="stack" data-testid="add-slot-form">
+              <label>Starts at
+                <input type="datetime-local" name="starts_at" required data-testid="slot-starts-at" />
+              </label>
+              <label>Ends at
+                <input type="datetime-local" name="ends_at" required data-testid="slot-ends-at" />
+              </label>
+              <button class="btn btn-primary" type="submit" data-testid="add-slot-submit">Create slot</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>All slots</h2>
+            <div id="admin-slots" class="slot-list" data-testid="admin-slots"></div>
+          </div>
+
+          <div class="card wide">
+            <h2>All bookings</h2>
+            <div id="admin-bookings" class="booking-table" data-testid="admin-bookings"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>

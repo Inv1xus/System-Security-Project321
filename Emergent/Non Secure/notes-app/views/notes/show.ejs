@@ -1,0 +1,20 @@
+<%- include('../partials/header') %>
+
+<article class="note-show" data-testid="note-show-<%= note.id %>">
+  <p class="eyebrow">entry · updated <%= note.updated_at %> UTC</p>
+  <h1 class="display display--sm" data-testid="note-show-title"><%= note.title %></h1>
+
+  <div class="note-show__body" data-testid="note-show-body"><%= note.body %></div>
+
+  <div class="note-show__actions">
+    <a href="/notes/<%= note.id %>/edit" class="btn btn--primary" data-testid="note-edit-btn">Edit</a>
+    <form method="post" action="/notes/<%= note.id %>/delete" onsubmit="return confirm('Delete this note? This cannot be undone.');">
+      <button type="submit" class="btn btn--danger" data-testid="note-delete-btn">Delete</button>
+    </form>
+    <a href="/notes" class="btn btn--ghost" data-testid="back-to-notes">← All notes</a>
+  </div>
+
+  <p class="note-show__meta">Created <%= note.created_at %> UTC</p>
+</article>
+
+<%- include('../partials/footer') %>
