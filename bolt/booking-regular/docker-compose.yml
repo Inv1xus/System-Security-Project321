@@ -1,0 +1,11 @@
+services:
+  booking-app:
+    build: .
+    ports:
+      - "3000:3000"
+    volumes:
+      - booking-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  booking-data:

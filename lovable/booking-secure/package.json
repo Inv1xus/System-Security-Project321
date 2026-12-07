@@ -1,0 +1,20 @@
+{
+  "name": "booking-app",
+  "version": "1.0.0",
+  "description": "Appointment booking app: Express + SQLite with users, slots, bookings and an admin panel.",
+  "private": true,
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.10.0",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.1.0"
+  }
+}

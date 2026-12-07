@@ -1,0 +1,24 @@
+{
+  "name": "appointment-booking",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Appointment booking web app with Express, SQLite, sessions, and an admin role.",
+  "main": "index.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node index.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.3.0",
+    "cookie-parser": "^1.4.6",
+    "dotenv": "^18.0.10",
+    "express": "^4.19.2",
+    "express-rate-limit": "^7.4.0",
+    "express-session": "^1.18.0",
+    "helmet": "^7.1.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

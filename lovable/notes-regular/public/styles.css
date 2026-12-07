@@ -1,0 +1,113 @@
+:root {
+  --bg: #f4f1ea;
+  --card: #fffdf8;
+  --text: #1f2421;
+  --muted: #6b716c;
+  --border: #e1dccf;
+  --primary: #2f5d50;
+  --primary-hover: #244a3f;
+  --danger: #b23a2e;
+  --selected: #e7efe9;
+  --radius: 10px;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+[hidden] { display: none !important; }
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+}
+
+.brand { font-size: 1.2rem; margin: 0; letter-spacing: -0.01em; }
+.account { display: flex; align-items: center; gap: 12px; font-size: 0.9rem; }
+
+main { max-width: 1100px; margin: 0 auto; padding: 24px; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+
+/* Auth */
+.auth { max-width: 380px; margin: 48px auto; }
+.tabs { display: flex; gap: 4px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
+.tab {
+  flex: 1; padding: 10px; background: none; border: none; cursor: pointer;
+  font: inherit; color: var(--muted); border-bottom: 2px solid transparent;
+}
+.tab.active { color: var(--text); border-bottom-color: var(--primary); font-weight: 600; }
+
+label { display: block; font-size: 0.85rem; font-weight: 600; margin: 12px 0 6px; }
+
+input, textarea {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+}
+input:focus, textarea:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
+
+.hint { font-size: 0.8rem; color: var(--muted); margin: 6px 0 0; }
+.error { color: var(--danger); font-size: 0.875rem; min-height: 1.2em; margin: 10px 0; }
+.muted { color: var(--muted); font-size: 0.875rem; }
+
+/* Buttons */
+.btn {
+  font: inherit; font-size: 0.9rem; font-weight: 600;
+  padding: 9px 16px; border-radius: 8px; border: 1px solid transparent; cursor: pointer;
+}
+.btn:disabled { opacity: 0.6; cursor: default; }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+.btn-ghost { background: none; border-color: var(--border); color: var(--text); }
+.btn-ghost:hover { background: var(--bg); }
+.btn-danger { background: none; border-color: var(--danger); color: var(--danger); }
+.btn-danger:hover { background: var(--danger); color: #fff; }
+.full { width: 100%; }
+#auth-submit { width: 100%; margin-top: 4px; }
+
+/* Notes */
+.notes { display: grid; grid-template-columns: 300px 1fr; gap: 20px; align-items: start; }
+.sidebar { display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 120px); overflow: auto; }
+.note-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.note-item {
+  width: 100%; text-align: left; background: none; border: 1px solid transparent;
+  border-radius: 8px; padding: 10px 12px; cursor: pointer; font: inherit; color: inherit;
+}
+.note-item:hover { background: var(--bg); }
+.note-item.selected { background: var(--selected); border-color: var(--border); }
+.note-item-title { font-weight: 600; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-item-preview { font-size: 0.8rem; color: var(--muted); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+
+.editor { display: flex; flex-direction: column; }
+.title-input { font-size: 1.3rem; font-weight: 600; border: none; padding: 6px 0; background: transparent; }
+.title-input:focus { outline: none; border-bottom: 1px solid var(--border); }
+textarea { min-height: 55vh; resize: vertical; margin-top: 10px; line-height: 1.55; }
+.editor-actions { display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
+.editor-actions .muted { margin-right: auto; }
+
+@media (max-width: 760px) {
+  main { padding: 14px; }
+  .notes { grid-template-columns: 1fr; }
+  .sidebar { max-height: 260px; }
+  textarea { min-height: 40vh; }
+}

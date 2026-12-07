@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Private Notes</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Auth view -->
+      <section id="auth-view" class="auth-view" hidden>
+        <div class="auth-card">
+          <h1 class="brand">Private Notes</h1>
+          <p class="auth-sub">Your notes, kept private to your account.</p>
+
+          <div class="tabs" role="tablist">
+            <button id="tab-login" class="tab active" role="tab" type="button">Log in</button>
+            <button id="tab-signup" class="tab" role="tab" type="button">Sign up</button>
+          </div>
+
+          <form id="auth-form" novalidate>
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" />
+            <label for="password">Password</label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+              minlength="10"
+              maxlength="200"
+            />
+            <p id="password-hint" class="hint" hidden>Use at least 10 characters.</p>
+            <button id="auth-submit" class="btn primary" type="submit">Log in</button>
+            <p id="auth-error" class="error" role="alert" hidden></p>
+          </form>
+        </div>
+      </section>
+
+      <!-- Notes view -->
+      <section id="notes-view" class="notes-view" hidden>
+        <header class="topbar">
+          <span class="brand small">Private Notes</span>
+          <span id="user-email" class="user-email"></span>
+          <button id="logout-btn" class="btn ghost" type="button">Log out</button>
+        </header>
+
+        <main class="layout">
+          <aside class="sidebar">
+            <button id="new-note-btn" class="btn primary block" type="button">+ New note</button>
+            <ul id="note-list" class="note-list"></ul>
+          </aside>
+
+          <article class="editor" id="editor" hidden>
+            <input id="note-title" class="note-title-input" type="text" placeholder="Title" maxlength="300" />
+            <textarea id="note-body" class="note-body-input" placeholder="Write your note here..." maxlength="50000"></textarea>
+            <footer class="editor-footer">
+              <span id="editor-status" class="hint"></span>
+              <span class="editor-actions">
+                <button id="delete-btn" class="btn danger" type="button">Delete</button>
+                <button id="save-btn" class="btn primary" type="button">Save</button>
+              </span>
+            </footer>
+          </article>
+
+          <article class="editor empty-state" id="empty-state">
+            <p>Select a note on the left, or create a new one.</p>
+          </article>
+        </main>
+      </section>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

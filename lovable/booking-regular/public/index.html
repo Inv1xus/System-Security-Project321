@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Appointment Booking</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Appointment Booking</h1>
+    <div id="userbar" class="hidden"><span id="who"></span> <button id="logout">Log out</button></div>
+  </header>
+  <main>
+    <p id="msg" class="hidden"></p>
+
+    <section id="auth">
+      <h2>Log in or sign up</h2>
+      <form id="authForm">
+        <input id="email" type="email" placeholder="Email" required>
+        <input id="password" type="password" placeholder="Password (min 6)" required>
+        <div class="row">
+          <button type="submit" data-action="login">Log in</button>
+          <button type="submit" data-action="signup" class="secondary">Sign up</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="userView" class="hidden">
+      <h2>Available time slots</h2>
+      <ul id="available" class="list"></ul>
+      <h2>My bookings</h2>
+      <ul id="mine" class="list"></ul>
+    </section>
+
+    <section id="adminView" class="hidden">
+      <h2>Admin: add a time slot</h2>
+      <form id="slotForm" class="row">
+        <label>Start <input id="start" type="datetime-local" required></label>
+        <label>End <input id="end" type="datetime-local" required></label>
+        <button type="submit">Add slot</button>
+      </form>
+      <h2>Admin: all slots</h2>
+      <ul id="allSlots" class="list"></ul>
+      <h2>Admin: all bookings</h2>
+      <ul id="allBookings" class="list"></ul>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

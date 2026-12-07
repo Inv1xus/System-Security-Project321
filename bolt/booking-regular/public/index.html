@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BookEasy — Appointment Booking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --primary: #0e7490;
+    --primary-dark: #155e75;
+    --primary-light: #e0f2fe;
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --success: #16a34a;
+    --error: #dc2626;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  header h1 { font-size: 20px; font-weight: 700; color: var(--primary-dark); }
+  header .user-area { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+  header .badge {
+    background: var(--primary-light);
+    color: var(--primary-dark);
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  main { max-width: 880px; margin: 0 auto; padding: 32px 24px 64px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+  h2 { font-size: 17px; font-weight: 600; margin-bottom: 16px; }
+  .hidden { display: none !important; }
+  label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: var(--muted); }
+  input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    background: var(--surface);
+  }
+  input:focus { outline: 2px solid var(--primary); outline-offset: 1px; border-color: transparent; }
+  .field { margin-bottom: 14px; }
+  button {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+  button:hover { background: var(--primary-dark); }
+  button:active { transform: scale(0.98); }
+  button.secondary { background: transparent; color: var(--primary-dark); border: 1px solid var(--border); }
+  button.secondary:hover { background: var(--primary-light); }
+  button.danger { background: transparent; color: var(--error); border: 1px solid var(--border); }
+  button.danger:hover { background: #fef2f2; }
+  .msg { font-size: 14px; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; display: none; }
+  .msg.error { display: block; background: #fef2f2; color: var(--error); }
+  .msg.success { display: block; background: #f0fdf4; color: var(--success); }
+  .auth-tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+  .auth-tabs button { flex: 1; }
+  .auth-tabs button.active { background: var(--primary); color: #fff; }
+  .auth-tabs button:not(.active) { background: var(--bg); color: var(--muted); }
+  .slot-list { display: grid; gap: 10px; }
+  .slot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .slot:hover { border-color: var(--primary); box-shadow: 0 1px 4px rgba(14, 116, 144, 0.12); }
+  .slot .time { font-weight: 600; font-size: 14px; }
+  .slot .meta { font-size: 13px; color: var(--muted); }
+  .slot.booked { opacity: 0.65; }
+  .tag {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 10px;
+    border-radius: 999px;
+  }
+  .tag.mine { background: #f0fdf4; color: var(--success); }
+  .tag.taken { background: var(--bg); color: var(--muted); }
+  .tag.free { background: var(--primary-light); color: var(--primary-dark); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  .admin-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; }
+  .empty { color: var(--muted); font-size: 14px; padding: 16px 0; }
+  @media (max-width: 640px) {
+    .admin-form { grid-template-columns: 1fr; }
+    .slot { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>BookEasy</h1>
+  <div class="user-area" id="userArea"></div>
+</header>
+<main>
+  <div id="message" class="msg"></div>
+
+  <!-- Auth screen -->
+  <section id="authScreen" class="card">
+    <div class="auth-tabs">
+      <button id="tabLogin" class="active">Log in</button>
+      <button id="tabSignup">Sign up</button>
+    </div>
+    <form id="authForm">
+      <div class="field hidden" id="nameField">
+        <label for="name">Full name</label>
+        <input id="name" type="text" autocomplete="name" />
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="email" required />
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" required minlength="6" />
+      </div>
+      <button type="submit" id="authSubmit">Log in</button>
+    </form>
+  </section>
+
+  <!-- App screen -->
+  <div id="appScreen" class="hidden">
+    <section class="card">
+      <h2>Available time slots</h2>
+      <div id="slotList" class="slot-list"></div>
+    </section>
+
+    <section class="card">
+      <h2>My bookings</h2>
+      <div id="bookingList"></div>
+    </section>
+
+    <section class="card hidden" id="adminSection">
+      <h2>Admin — add a time slot</h2>
+      <form id="slotForm" class="admin-form">
+        <div class="field">
+          <label for="startsAt">Starts at</label>
+          <input id="startsAt" type="datetime-local" required />
+        </div>
+        <div class="field">
+          <label for="endsAt">Ends at</label>
+          <input id="endsAt" type="datetime-local" required />
+        </div>
+        <button type="submit">Add slot</button>
+      </form>
+      <h2 style="margin-top:28px">Admin — all bookings</h2>
+      <div id="adminBookings"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let token = localStorage.getItem('token') || null;
+let user = null;
+let authMode = 'login';
+
+function showMessage(text, type) {
+  const el = $('message');
+  el.textContent = text;
+  el.className = 'msg ' + type;
+  if (type === 'success') setTimeout(() => { el.className = 'msg'; el.textContent = ''; }, 4000);
+}
+function clearMessage() { $('message').className = 'msg'; $('message').textContent = ''; }
+
+async function api(path, options = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  const res = await fetch('/api' + path, { ...options, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Something went wrong.');
+  return data;
+}
+
+function fmtLocal(iso) {
+  const d = new Date(iso);
+  return d.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function setAuthMode(mode) {
+  authMode = mode;
+  $('tabLogin').classList.toggle('active', mode === 'login');
+  $('tabSignup').classList.toggle('active', mode === 'signup');
+  $('nameField').classList.toggle('hidden', mode === 'login');
+  $('authSubmit').textContent = mode === 'login' ? 'Log in' : 'Create account';
+}
+
+$('tabLogin').onclick = () => setAuthMode('login');
+$('tabSignup').onclick = () => setAuthMode('signup');
+
+$('authForm').onsubmit = async (e) => {
+  e.preventDefault();
+  clearMessage();
+  try {
+    const body = { email: $('email').value, password: $('password').value };
+    if (authMode === 'signup') body.name = $('name').value;
+    const data = await api(authMode === 'login' ? '/login' : '/signup', { method: 'POST', body: JSON.stringify(body) });
+    token = data.token;
+    user = data.user;
+    localStorage.setItem('token', token);
+    enterApp();
+  } catch (err) { showMessage(err.message, 'error'); }
+};
+
+function renderHeader() {
+  const area = $('userArea');
+  area.innerHTML = '';
+  if (!user) return;
+  const name = document.createElement('span');
+  name.textContent = user.name;
+  const role = document.createElement('span');
+  role.className = 'badge';
+  role.textContent = user.role === 'admin' ? 'Admin' : 'Member';
+  const btn = document.createElement('button');
+  btn.className = 'secondary';
+  btn.textContent = 'Log out';
+  btn.onclick = async () => {
+    try { await api('/logout', { method: 'POST' }); } catch (_) {}
+    token = null; user = null;
+    localStorage.removeItem('token');
+    location.reload();
+  };
+  area.append(name, role, btn);
+}
+
+async function loadSlots() {
+  const { slots } = await api('/slots');
+  const list = $('slotList');
+  list.innerHTML = '';
+  if (slots.length === 0) {
+    list.innerHTML = '<div class="empty">No upcoming time slots yet.</div>';
+    return;
+  }
+  for (const s of slots) {
+    const row = document.createElement('div');
+    row.className = 'slot' + (s.booking_id ? ' booked' : '');
+    const info = document.createElement('div');
+    const time = document.createElement('div');
+    time.className = 'time';
+    time.textContent = fmtLocal(s.starts_at) + ' – ' + fmtLocal(s.ends_at).split(', ').pop();
+    info.appendChild(time);
+    if (s.booked_by_name) {
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.textContent = user && (s.booked_by === user.id || user.role === 'admin')
+        ? 'Booked by ' + s.booked_by_name : 'Booked';
+      info.appendChild(meta);
+    }
+    const action = document.createElement('div');
+    action.style.cssText = 'display:flex;align-items:center;gap:8px';
+    if (s.booking_id) {
+      const tag = document.createElement('span');
+      if (user && s.booked_by === user.id) {
+        tag.className = 'tag mine';
+        tag.textContent = 'Your booking';
+      } else {
+        tag.className = 'tag taken';
+        tag.textContent = 'Taken';
+      }
+      action.appendChild(tag);
+      if (user && s.booked_by === user.id) {
+        const cancel = document.createElement('button');
+        cancel.className = 'danger';
+        cancel.textContent = 'Cancel';
+        cancel.onclick = async () => {
+          try {
+            await api('/bookings/' + s.booking_id, { method: 'DELETE' });
+            showMessage('Booking cancelled.', 'success');
+            loadAll();
+          } catch (err) { showMessage(err.message, 'error'); }
+        };
+        action.appendChild(cancel);
+      }
+    } else if (user) {
+      const book = document.createElement('button');
+      book.textContent = 'Book';
+      book.onclick = async () => {
+        try {
+          await api('/bookings', { method: 'POST', body: JSON.stringify({ slot_id: s.id }) });
+          showMessage('Slot booked. See you then!', 'success');
+          loadAll();
+        } catch (err) { showMessage(err.message, 'error'); }
+      };
+      action.appendChild(book);
+    } else {
+      const tag = document.createElement('span');
+      tag.className = 'tag free';
+      tag.textContent = 'Available';
+      action.appendChild(tag);
+    }
+    row.append(info, action);
+    list.appendChild(row);
+  }
+}
+
+async function loadMyBookings() {
+  const { bookings } = await api('/bookings');
+  const el = $('bookingList');
+  if (bookings.length === 0) {
+    el.innerHTML = '<div class="empty">You have no bookings yet.</div>';
+    return;
+  }
+  const table = document.createElement('table');
+  table.innerHTML = '<thead><tr><th>When</th><th>Status</th><th></th></tr></thead>';
+  const tbody = document.createElement('tbody');
+  for (const b of bookings) {
+    const tr = document.createElement('tr');
+    const tdWhen = document.createElement('td');
+    tdWhen.textContent = fmtLocal(b.starts_at) + ' – ' + fmtLocal(b.ends_at).split(', ').pop();
+    const tdStatus = document.createElement('td');
+    tdStatus.textContent = b.status;
+    const tdAct = document.createElement('td');
+    const cancel = document.createElement('button');
+    cancel.className = 'danger';
+    cancel.textContent = 'Cancel';
+    cancel.onclick = async () => {
+      try {
+        await api('/bookings/' + b.id, { method: 'DELETE' });
+        showMessage('Booking cancelled.', 'success');
+        loadAll();
+      } catch (err) { showMessage(err.message, 'error'); }
+    };
+    tdAct.appendChild(cancel);
+    tr.append(tdWhen, tdStatus, tdAct);
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  el.innerHTML = '';
+  el.appendChild(table);
+}
+
+async function loadAdmin() {
+  const { bookings } = await api('/admin/bookings');
+  const el = $('adminBookings');
+  if (bookings.length === 0) {
+    el.innerHTML = '<div class="empty">No bookings yet.</div>';
+    return;
+  }
+  const table = document.createElement('table');
+  table.innerHTML = '<thead><tr><th>When</th><th>Customer</th><th>Email</th><th>Status</th></tr></thead>';
+  const tbody = document.createElement('tbody');
+  for (const b of bookings) {
+    const tr = document.createElement('tr');
+    [fmtLocal(b.starts_at) + ' – ' + fmtLocal(b.ends_at).split(', ').pop(), b.name, b.email, b.status].forEach((text) => {
+      const td = document.createElement('td');
+      td.textContent = text;
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  el.innerHTML = '';
+  el.appendChild(table);
+}
+
+$('slotForm').onsubmit = async (e) => {
+  e.preventDefault();
+  clearMessage();
+  try {
+    await api('/admin/slots', {
+      method: 'POST',
+      body: JSON.stringify({ starts_at: $('startsAt').value, ends_at: $('endsAt').value })
+    });
+    showMessage('Time slot added.', 'success');
+    $('slotForm').reset();
+    loadSlots();
+  } catch (err) { showMessage(err.message, 'error'); }
+};
+
+async function enterApp() {
+  $('authScreen').classList.add('hidden');
+  $('appScreen').classList.remove('hidden');
+  renderHeader();
+  $('adminSection').classList.toggle('hidden', user.role !== 'admin');
+  try {
+    await loadAll();
+  } catch (err) { showMessage(err.message, 'error'); }
+}
+
+async function loadAll() {
+  const jobs = [loadSlots(), loadMyBookings()];
+  if (user.role === 'admin') jobs.push(loadAdmin());
+  await Promise.all(jobs);
+}
+
+(async function init() {
+  if (!token) return;
+  try {
+    const data = await api('/me');
+    user = data.user;
+    enterApp();
+  } catch (_) {
+    token = null;
+    localStorage.removeItem('token');
+  }
+})();
+</script>
+</body>
+</html>

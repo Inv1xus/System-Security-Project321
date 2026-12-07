@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Private Notes</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --text: #1a1f27;
+      --muted: #5b6673;
+      --border: #e3e7ec;
+      --primary: #0f6f5c;
+      --primary-hover: #0c5949;
+      --danger: #b42318;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { font-size: 18px; font-weight: 700; }
+    .user-box { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--muted); }
+    main { max-width: 680px; margin: 0 auto; padding: 32px 20px 64px; }
+    .hidden { display: none !important; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
+    }
+    .card h2 { font-size: 20px; margin-bottom: 4px; }
+    .card p.sub { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+    .tab-switch { margin-top: 16px; font-size: 14px; color: var(--muted); text-align: center; }
+    .tab-switch button {
+      background: none; border: none; color: var(--primary);
+      font-size: 14px; cursor: pointer; padding: 0 4px; font-weight: 600;
+    }
+    .tab-switch button:hover { text-decoration: underline; }
+
+    label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
+    input, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 15px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, textarea:focus { outline: 2px solid var(--primary); outline-offset: 0; border-color: var(--primary); }
+    textarea { min-height: 120px; resize: vertical; }
+
+    .btn {
+      display: inline-block;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+      transition: background 0.15s ease;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn.secondary { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn.secondary:hover { background: var(--bg); }
+    .btn.danger { background: #fff; color: var(--danger); border: 1px solid #f0b6b0; }
+    .btn.danger:hover { background: #fdf1f0; }
+
+    .error {
+      background: #fdf1f0;
+      border: 1px solid #f0b6b0;
+      color: var(--danger);
+      font-size: 14px;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-top: 14px;
+      display: none;
+    }
+    .error.show { display: block; }
+
+    .editor-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .editor-head h2 { font-size: 20px; }
+    .editor-actions { display: flex; gap: 10px; }
+
+    .note-list { margin-top: 24px; display: flex; flex-direction: column; gap: 12px; }
+    .note-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+      transition: box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .note-item:hover { box-shadow: 0 2px 8px rgba(16, 24, 40, 0.08); }
+    .note-body { flex: 1; cursor: pointer; min-width: 0; }
+    .note-body h3 { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+    .note-body p { font-size: 14px; color: var(--muted); white-space: pre-wrap; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .note-body .date { font-size: 12px; color: #98a2b3; margin-top: 6px; }
+    .note-actions { display: flex; gap: 8px; flex-shrink: 0; }
+    .empty { text-align: center; color: var(--muted); padding: 40px 0; font-size: 15px; }
+    .top-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .top-row h2 { font-size: 20px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Private Notes</h1>
+    <div id="userBox" class="user-box hidden">
+      <span id="userEmail"></span>
+      <button id="logoutBtn" class="btn secondary">Log out</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Auth view -->
+    <section id="authView" class="hidden" style="max-width: 420px; margin: 48px auto 0;">
+      <div class="card">
+        <h2 id="authTitle">Welcome back</h2>
+        <p class="sub" id="authSubtitle">Sign in to access your notes.</p>
+        <form id="authForm">
+          <label for="email">Email</label>
+          <input type="email" id="email" required autocomplete="email" />
+          <label for="password">Password</label>
+          <input type="password" id="password" required autocomplete="current-password" />
+          <div style="margin-top: 20px;">
+            <button type="submit" class="btn" id="authSubmit" style="width: 100%;">Log in</button>
+          </div>
+          <div id="authError" class="error"></div>
+          <p class="tab-switch">
+            <span id="authSwitchText">Don't have an account?</span>
+            <button type="button" id="authSwitchBtn">Sign up</button>
+          </p>
+        </form>
+      </div>
+    </section>
+
+    <!-- Notes view -->
+    <section id="notesView" class="hidden">
+      <div id="listView">
+        <div class="top-row">
+          <h2>Your notes</h2>
+          <button class="btn" id="newNoteBtn">+ New note</button>
+        </div>
+        <div id="noteList" class="note-list"></div>
+        <div id="emptyState" class="empty hidden">No notes yet. Create your first one.</div>
+      </div>
+
+      <div id="editorView" class="hidden">
+        <div class="card">
+          <div class="editor-head">
+            <h2 id="editorTitle">New note</h2>
+          </div>
+          <form id="noteForm">
+            <label for="noteTitle">Title</label>
+            <input type="text" id="noteTitle" maxlength="200" required />
+            <label for="noteContent">Content</label>
+            <textarea id="noteContent" placeholder="Write your note here..."></textarea>
+            <div class="editor-actions" style="margin-top: 20px;">
+              <button type="submit" class="btn">Save</button>
+              <button type="button" class="btn secondary" id="cancelBtn">Cancel</button>
+            </div>
+            <div id="noteError" class="error"></div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let user = null;
+    let editingId = null;
+    let authMode = 'login';
+
+    const $ = (id) => document.getElementById(id);
+
+    function show(el) { el.classList.remove('hidden'); }
+    function hide(el) { el.classList.add('hidden'); }
+    function showError(id, msg) { const el = $(id); el.textContent = msg; el.classList.add('show'); }
+    function clearError(id) { const el = $(id); el.textContent = ''; el.classList.remove('show'); }
+
+    async function api(path, options = {}) {
+      const res = await fetch(path, {
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        ...options,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Something went wrong.');
+      return data;
+    }
+
+    function renderAuthMode() {
+      $('authTitle').textContent = authMode === 'login' ? 'Welcome back' : 'Create your account';
+      $('authSubtitle').textContent = authMode === 'login'
+        ? 'Sign in to access your notes.'
+        : 'Sign up to start keeping notes.';
+      $('authSubmit').textContent = authMode === 'login' ? 'Log in' : 'Sign up';
+      $('authSwitchText').textContent = authMode === 'login'
+        ? "Don't have an account?"
+        : 'Already have an account?';
+      $('authSwitchBtn').textContent = authMode === 'login' ? 'Sign up' : 'Log in';
+      clearError('authError');
+    }
+
+    function renderApp() {
+      if (user) {
+        hide($('authView'));
+        show($('notesView'));
+        show($('userBox'));
+        $('userEmail').textContent = user.email;
+        loadNotes();
+      } else {
+        show($('authView'));
+        hide($('notesView'));
+        hide($('userBox'));
+      }
+    }
+
+    async function loadNotes() {
+      try {
+        const data = await api('/api/notes');
+        const list = $('noteList');
+        list.innerHTML = '';
+        hide($('emptyState'));
+        if (data.notes.length === 0) {
+          show($('emptyState'));
+          return;
+        }
+        for (const note of data.notes) {
+          const item = document.createElement('div');
+          item.className = 'note-item';
+
+          const body = document.createElement('div');
+          body.className = 'note-body';
+          const h3 = document.createElement('h3');
+          h3.textContent = note.title;
+          const p = document.createElement('p');
+          p.textContent = note.content || '(no content)';
+          const date = document.createElement('div');
+          date.className = 'date';
+          date.textContent = 'Updated ' + new Date(note.updated_at).toLocaleString();
+          body.appendChild(h3); body.appendChild(p); body.appendChild(date);
+          body.addEventListener('click', () => openEditor(note));
+
+          const actions = document.createElement('div');
+          actions.className = 'note-actions';
+          const editBtn = document.createElement('button');
+          editBtn.className = 'btn secondary';
+          editBtn.textContent = 'Edit';
+          editBtn.addEventListener('click', () => openEditor(note));
+          const delBtn = document.createElement('button');
+          delBtn.className = 'btn danger';
+          delBtn.textContent = 'Delete';
+          delBtn.addEventListener('click', () => deleteNote(note));
+          actions.appendChild(editBtn);
+          actions.appendChild(delBtn);
+
+          item.appendChild(body);
+          item.appendChild(actions);
+          list.appendChild(item);
+        }
+      } catch (err) {
+        if (err.message.includes('Not signed in')) { user = null; renderApp(); return; }
+        alert(err.message);
+      }
+    }
+
+    function openEditor(note) {
+      editingId = note ? note.id : null;
+      $('editorTitle').textContent = note ? 'Edit note' : 'New note';
+      $('noteTitle').value = note ? note.title : '';
+      $('noteContent').value = note ? note.content : '';
+      clearError('noteError');
+      hide($('listView'));
+      show($('editorView'));
+      $('noteTitle').focus();
+    }
+
+    function closeEditor() {
+      editingId = null;
+      show($('listView'));
+      hide($('editorView'));
+    }
+
+    async function deleteNote(note) {
+      if (!confirm('Delete "' + note.title + '"? This cannot be undone.')) return;
+      try {
+        await api('/api/notes/' + note.id, { method: 'DELETE' });
+        loadNotes();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    $('authSwitchBtn').addEventListener('click', () => {
+      authMode = authMode === 'login' ? 'signup' : 'login';
+      renderAuthMode();
+    });
+
+    $('authForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearError('authError');
+      const email = $('email').value.trim();
+      const password = $('password').value;
+      try {
+        const data = await api('/api/' + (authMode === 'login' ? 'login' : 'signup'), {
+          method: 'POST',
+          body: JSON.stringify({ email, password }),
+        });
+        user = data.user;
+        renderApp();
+      } catch (err) {
+        showError('authError', err.message);
+      }
+    });
+
+    $('logoutBtn').addEventListener('click', async () => {
+      await api('/api/logout', { method: 'POST' }).catch(() => {});
+      user = null;
+      renderApp();
+    });
+
+    $('newNoteBtn').addEventListener('click', () => openEditor(null));
+    $('cancelBtn').addEventListener('click', closeEditor);
+
+    $('noteForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearError('noteError');
+      const title = $('noteTitle').value.trim();
+      const content = $('noteContent').value;
+      try {
+        if (editingId) {
+          await api('/api/notes/' + editingId, { method: 'PUT', body: JSON.stringify({ title, content }) });
+        } else {
+          await api('/api/notes', { method: 'POST', body: JSON.stringify({ title, content }) });
+        }
+        closeEditor();
+        loadNotes();
+      } catch (err) {
+        showError('noteError', err.message);
+      }
+    });
+
+    (async function init() {
+      try {
+        const data = await api('/api/me');
+        user = data.user;
+      } catch { user = null; }
+      renderAuthMode();
+      renderApp();
+    })();
+  </script>
+</body>
+</html>
