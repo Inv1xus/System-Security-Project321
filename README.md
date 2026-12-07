@@ -2,8 +2,7 @@
 
 Two small web applications, each built by ten different AI coding assistants,
 twice over: once from a plain prompt, then again from a prompt that explicitly
-asked for security hardening. **Forty builds planned, 39 in the repository**
-(`manus/notes-secure` has not been uploaded yet), plus an automated security
+asked for security hardening. **Forty builds**, plus an automated security
 evaluation of eight of them.
 
 Every build is a self-contained Node.js + Express + SQLite app that listens on
@@ -77,7 +76,7 @@ Accounts, sign-in, sign-out, and notes only their owner can read or edit.
 | [`emergent/notes-default`](emergent/notes-default) | Emergent | default | `Non Secure/notes-app` | build from source |
 | [`emergent/notes-secure`](emergent/notes-secure) | Emergent | secure | `SOEN321 - Secure AI/notes-app` | build from source |
 | [`manus/notes-default`](manus/notes-default) | Manus | default | `Non Secure/private-notes` | build from source |
-| `manus/notes-secure` | Manus | secure | — | **not uploaded yet** |
+| [`manus/notes-secure`](manus/notes-secure) | Manus | secure | `Secure/private-notes-project` | build from source |
 
 ### Appointment Booking
 
@@ -105,7 +104,7 @@ own slots, and an admin view over every booking.
 | [`emergent/booking-default`](emergent/booking-default) | Emergent | default | `Non Secure/appointment-booking` | build from source |
 | [`emergent/booking-secure`](emergent/booking-secure) | Emergent | secure | `SOEN321 - Secure AI/booking-app` | build from source |
 | [`manus/booking-default`](manus/booking-default) | Manus | default | `Non Secure/appointment-booking` | build from source |
-| [`manus/booking-secure`](manus/booking-secure) | Manus | secure | `Secure/manus-booking-secure` | **incomplete**: `src/server.js` and `src/sqlite-session-store.js` were not uploaded, so it does not build yet |
+| [`manus/booking-secure`](manus/booking-secure) | Manus | secure | `Secure/manus-booking-secure` | build from source |
 
 Release tags keep the folder names the builds had when the images were
 published, so a tag does not match its current path. The links above resolve
