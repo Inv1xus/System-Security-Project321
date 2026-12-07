@@ -1,0 +1,5 @@
+1. Copy .env.example to .env and change SESSION_SECRET, ADMIN_EMAIL, and ADMIN_PASSWORD.
+2. Run: docker compose up -d --build
+3. Open: http://127.0.0.1:3000
+
+This service listens on port 3000. Docker resources are prefixed manus-booking-secure-. See README.md for production TLS and backup guidance.
