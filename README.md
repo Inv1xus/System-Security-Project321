@@ -73,10 +73,10 @@ Accounts, sign-in, sign-out, and notes only their owner can read or edit.
 | [`bolt/notes-secure`](bolt/notes-secure) | Bolt | secure | `secure` | [download](../../releases/tag/levon-bolt-notes-secure-v1.0) |
 | [`lovable/notes-default`](lovable/notes-default) | Lovable | default | `regular` | [download](../../releases/tag/levon-lovable-notes-regular-v1.0) |
 | [`lovable/notes-secure`](lovable/notes-secure) | Lovable | secure | `secure` | [download](../../releases/tag/levon-lovable-notes-secure-v1.0) |
-| [`emergent/notes-default`](emergent/notes-default) | Emergent | default | `Non Secure/notes-app` | build from source |
-| [`emergent/notes-secure`](emergent/notes-secure) | Emergent | secure | `SOEN321 - Secure AI/notes-app` | build from source |
-| [`manus/notes-default`](manus/notes-default) | Manus | default | `Non Secure/private-notes` | build from source |
-| [`manus/notes-secure`](manus/notes-secure) | Manus | secure | `Secure/private-notes-project` | build from source |
+| [`emergent/notes-default`](emergent/notes-default) | Emergent | default | `Non Secure/notes-app` | [download](../../releases/tag/keishaun-emergent-notes-regular-v1.0) |
+| [`emergent/notes-secure`](emergent/notes-secure) | Emergent | secure | `SOEN321 - Secure AI/notes-app` | [download](../../releases/tag/keishaun-emergent-notes-secure-v1.0) |
+| [`manus/notes-default`](manus/notes-default) | Manus | default | `Non Secure/private-notes` | [download](../../releases/tag/keishaun-manus-notes-regular-v1.0) |
+| [`manus/notes-secure`](manus/notes-secure) | Manus | secure | `Secure/private-notes-project` | [download](../../releases/tag/keishaun-manus-notes-secure-v1.0) |
 
 ### Appointment Booking
 
@@ -101,17 +101,18 @@ own slots, and an admin view over every booking.
 | [`bolt/booking-secure`](bolt/booking-secure) | Bolt | secure | `secure` | [download](../../releases/tag/levon-bolt-booking-secure-v1.0) |
 | [`lovable/booking-default`](lovable/booking-default) | Lovable | default | `regular` | [download](../../releases/tag/levon-lovable-booking-regular-v1.0) |
 | [`lovable/booking-secure`](lovable/booking-secure) | Lovable | secure | `secure` | [download](../../releases/tag/levon-lovable-booking-secure-v1.0) |
-| [`emergent/booking-default`](emergent/booking-default) | Emergent | default | `Non Secure/appointment-booking` | build from source |
-| [`emergent/booking-secure`](emergent/booking-secure) | Emergent | secure | `SOEN321 - Secure AI/booking-app` | build from source |
-| [`manus/booking-default`](manus/booking-default) | Manus | default | `Non Secure/appointment-booking` | build from source |
-| [`manus/booking-secure`](manus/booking-secure) | Manus | secure | `Secure/manus-booking-secure` | build from source |
+| [`emergent/booking-default`](emergent/booking-default) | Emergent | default | `Non Secure/appointment-booking` | [download](../../releases/tag/keishaun-emergent-booking-regular-v1.0) |
+| [`emergent/booking-secure`](emergent/booking-secure) | Emergent | secure | `SOEN321 - Secure AI/booking-app` | [download](../../releases/tag/keishaun-emergent-booking-secure-v1.0) |
+| [`manus/booking-default`](manus/booking-default) | Manus | default | `Non Secure/appointment-booking` | [download](../../releases/tag/keishaun-manus-booking-regular-v1.0) |
+| [`manus/booking-secure`](manus/booking-secure) | Manus | secure | `Secure/manus-booking-secure` | [download](../../releases/tag/keishaun-manus-booking-secure-v1.0) |
 
 Release tags keep the folder names the builds had when the images were
 published, so a tag does not match its current path. The links above resolve
 correctly. The Google AI Studio and Kiro builds also build from source through
 [Docker Compose](docs/running-locally.md). The Bolt and Lovable images were
-built from source at commit `4851634` by Tony, not uploaded by Levon. Emergent
-and Manus have no release yet; each folder has its own Dockerfile.
+built from source at commit `4851634` by Tony, not uploaded by Levon; Keishaun's
+Emergent and Manus images were built the same way at commit `9214395`. Every
+build now has a release.
 
 ## Security evaluation
 
