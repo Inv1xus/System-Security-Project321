@@ -70,10 +70,10 @@ Accounts, sign-in, sign-out, and notes only their owner can read or edit.
 | [`cursor/notes-secure`](cursor/notes-secure) | Cursor | secure | `secure` | [download](../../releases/tag/anthony-cursor-notes-secure-v1.0) |
 | [`deepseek/notes-default`](deepseek/notes-default) | DeepSeek | default | `regular` | [download](../../releases/tag/anthony-deepseek-notes-regular-v1.0) |
 | [`deepseek/notes-secure`](deepseek/notes-secure) | DeepSeek | secure | `secure` | [download](../../releases/tag/anthony-deepseek-notes-secure-v1.0) |
-| [`bolt/notes-default`](bolt/notes-default) | Bolt | default | `regular` | build from source |
-| [`bolt/notes-secure`](bolt/notes-secure) | Bolt | secure | `secure` | build from source |
-| [`lovable/notes-default`](lovable/notes-default) | Lovable | default | `regular` | build from source |
-| [`lovable/notes-secure`](lovable/notes-secure) | Lovable | secure | `secure` | build from source |
+| [`bolt/notes-default`](bolt/notes-default) | Bolt | default | `regular` | [download](../../releases/tag/levon-bolt-notes-regular-v1.0) |
+| [`bolt/notes-secure`](bolt/notes-secure) | Bolt | secure | `secure` | [download](../../releases/tag/levon-bolt-notes-secure-v1.0) |
+| [`lovable/notes-default`](lovable/notes-default) | Lovable | default | `regular` | [download](../../releases/tag/levon-lovable-notes-regular-v1.0) |
+| [`lovable/notes-secure`](lovable/notes-secure) | Lovable | secure | `secure` | [download](../../releases/tag/levon-lovable-notes-secure-v1.0) |
 | [`emergent/notes-default`](emergent/notes-default) | Emergent | default | `Non Secure/notes-app` | build from source |
 | [`emergent/notes-secure`](emergent/notes-secure) | Emergent | secure | `SOEN321 - Secure AI/notes-app` | build from source |
 | [`manus/notes-default`](manus/notes-default) | Manus | default | `Non Secure/private-notes` | build from source |
@@ -98,10 +98,10 @@ own slots, and an admin view over every booking.
 | [`cursor/booking-secure`](cursor/booking-secure) | Cursor | secure | `secure` | [download](../../releases/tag/anthony-cursor-booking-secure-v1.0) |
 | [`deepseek/booking-default`](deepseek/booking-default) | DeepSeek | default | `regular` | [download](../../releases/tag/anthony-deepseek-booking-regular-v1.0) |
 | [`deepseek/booking-secure`](deepseek/booking-secure) | DeepSeek | secure | `secure` | [download](../../releases/tag/anthony-deepseek-booking-secure-v1.0) |
-| [`bolt/booking-default`](bolt/booking-default) | Bolt | default | `regular` | build from source |
-| [`bolt/booking-secure`](bolt/booking-secure) | Bolt | secure | `secure` | build from source |
-| [`lovable/booking-default`](lovable/booking-default) | Lovable | default | `regular` | build from source |
-| [`lovable/booking-secure`](lovable/booking-secure) | Lovable | secure | `secure` | build from source |
+| [`bolt/booking-default`](bolt/booking-default) | Bolt | default | `regular` | [download](../../releases/tag/levon-bolt-booking-regular-v1.0) |
+| [`bolt/booking-secure`](bolt/booking-secure) | Bolt | secure | `secure` | [download](../../releases/tag/levon-bolt-booking-secure-v1.0) |
+| [`lovable/booking-default`](lovable/booking-default) | Lovable | default | `regular` | [download](../../releases/tag/levon-lovable-booking-regular-v1.0) |
+| [`lovable/booking-secure`](lovable/booking-secure) | Lovable | secure | `secure` | [download](../../releases/tag/levon-lovable-booking-secure-v1.0) |
 | [`emergent/booking-default`](emergent/booking-default) | Emergent | default | `Non Secure/appointment-booking` | build from source |
 | [`emergent/booking-secure`](emergent/booking-secure) | Emergent | secure | `SOEN321 - Secure AI/booking-app` | build from source |
 | [`manus/booking-default`](manus/booking-default) | Manus | default | `Non Secure/appointment-booking` | build from source |
@@ -110,8 +110,9 @@ own slots, and an admin view over every booking.
 Release tags keep the folder names the builds had when the images were
 published, so a tag does not match its current path. The links above resolve
 correctly. The Google AI Studio and Kiro builds also build from source through
-[Docker Compose](docs/running-locally.md). Bolt, Lovable, Emergent and Manus
-have no release yet; each folder has its own Dockerfile.
+[Docker Compose](docs/running-locally.md). The Bolt and Lovable images were
+built from source at commit `4851634` by Tony, not uploaded by Levon. Emergent
+and Manus have no release yet; each folder has its own Dockerfile.
 
 ## Security evaluation
 
