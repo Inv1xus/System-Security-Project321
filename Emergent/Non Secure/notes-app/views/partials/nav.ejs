@@ -1,0 +1,18 @@
+<header class="nav">
+  <a class="nav__brand" href="/" data-testid="brand-link">
+    <span class="nav__dot"></span>
+    <span class="nav__name">Private<span>Notes</span></span>
+  </a>
+  <nav class="nav__right">
+    <% if (currentUser) { %>
+      <a class="nav__link" href="/notes" data-testid="nav-notes">Notes</a>
+      <span class="nav__user" data-testid="nav-username">@<%= currentUser.username %></span>
+      <form method="post" action="/logout" class="nav__logout">
+        <button type="submit" class="btn btn--ghost" data-testid="nav-logout-btn">Sign out</button>
+      </form>
+    <% } else { %>
+      <a class="nav__link" href="/login" data-testid="nav-login">Sign in</a>
+      <a class="btn btn--primary" href="/signup" data-testid="nav-signup">Create account</a>
+    <% } %>
+  </nav>
+</header>

@@ -1,0 +1,27 @@
+<%- include('partials/header') %>
+
+<section class="auth">
+  <div class="auth__left">
+    <p class="eyebrow">01 — welcome back</p>
+    <h1 class="display">Sign in to <br/><em>your notebook.</em></h1>
+    <p class="lede">Notes live privately on your machine. No cloud, no analytics, just your thoughts and a SQLite file.</p>
+  </div>
+
+  <form class="auth__form" method="post" action="/login" data-testid="login-form">
+    <% if (error) { %>
+      <div class="field-error" data-testid="login-error"><%= error %></div>
+    <% } %>
+    <label class="field">
+      <span class="field__label">Username</span>
+      <input class="field__input" type="text" name="username" value="<%= username %>" autocomplete="username" required autofocus data-testid="login-username-input" />
+    </label>
+    <label class="field">
+      <span class="field__label">Password</span>
+      <input class="field__input" type="password" name="password" autocomplete="current-password" required data-testid="login-password-input" />
+    </label>
+    <button type="submit" class="btn btn--primary btn--block" data-testid="login-submit-btn">Sign in →</button>
+    <p class="auth__alt">New here? <a href="/signup" data-testid="go-signup-link">Create an account</a></p>
+  </form>
+</section>
+
+<%- include('partials/footer') %>

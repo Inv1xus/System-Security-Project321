@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <title><%= title %> · Private Notes</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+  <header class="border-b border-slate-200 bg-white">
+    <div class="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
+      <a href="/" class="font-semibold tracking-tight text-lg text-slate-900">🗒️ Private Notes</a>
+      <nav class="flex items-center gap-3 text-sm">
+        <% if (typeof username !== 'undefined' && username) { %>
+          <span class="text-slate-500">Signed in as <strong class="text-slate-800"><%= username %></strong></span>
+          <a href="/notes" class="text-indigo-600 hover:underline">Notes</a>
+          <form method="post" action="/logout" class="inline">
+            <input type="hidden" name="_csrf" value="<%= locals.logoutCsrfToken || (typeof csrfToken === 'string' ? csrfToken : '') %>" />
+            <button type="submit" class="text-rose-600 hover:underline">Log out</button>
+          </form>
+        <% } else { %>
+          <a href="/login" class="text-indigo-600 hover:underline">Log in</a>
+          <a href="/signup" class="text-indigo-600 hover:underline">Sign up</a>
+        <% } %>
+      </nav>
+    </div>
+  </header>
+  <main class="max-w-4xl mx-auto px-6 py-10">

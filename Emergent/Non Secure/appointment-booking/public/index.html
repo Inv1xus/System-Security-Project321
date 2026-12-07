@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Slotly · Appointment Booking</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="aurora" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span class="brand-name">Slotly</span>
+      </div>
+      <nav class="nav" id="nav">
+        <span id="user-badge" class="user-badge hidden"></span>
+        <button id="logout-btn" class="btn btn-ghost hidden" data-testid="logout-btn">Sign out</button>
+      </nav>
+    </header>
+
+    <main class="container">
+      <!-- AUTH VIEW -->
+      <section id="auth-view" class="view">
+        <div class="auth-card">
+          <h1 class="hero">Book your moment.</h1>
+          <p class="sub">Pick a time. Lock it in. We handle the rest.</p>
+
+          <div class="tabs">
+            <button class="tab active" data-tab="login" data-testid="tab-login">Sign in</button>
+            <button class="tab" data-tab="signup" data-testid="tab-signup">Create account</button>
+          </div>
+
+          <form id="login-form" class="form" data-testid="login-form">
+            <label>Email<input type="email" name="email" required data-testid="login-email" /></label>
+            <label>Password<input type="password" name="password" required data-testid="login-password" /></label>
+            <button class="btn btn-primary" type="submit" data-testid="login-submit">Sign in</button>
+          </form>
+
+          <form id="signup-form" class="form hidden" data-testid="signup-form">
+            <label>Name<input type="text" name="name" required data-testid="signup-name" /></label>
+            <label>Email<input type="email" name="email" required data-testid="signup-email" /></label>
+            <label>Password<input type="password" name="password" minlength="6" required data-testid="signup-password" /></label>
+            <button class="btn btn-primary" type="submit" data-testid="signup-submit">Create account</button>
+          </form>
+
+          <p id="auth-error" class="error" data-testid="auth-error"></p>
+        </div>
+      </section>
+
+      <!-- APP VIEW -->
+      <section id="app-view" class="view hidden">
+        <div class="grid">
+          <!-- Available slots -->
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Available slots</h2>
+              <button id="refresh-btn" class="btn btn-ghost small" data-testid="refresh-btn">Refresh</button>
+            </div>
+            <div id="slots-list" class="list" data-testid="slots-list"></div>
+          </div>
+
+          <!-- My bookings -->
+          <div class="panel">
+            <div class="panel-head">
+              <h2>My bookings</h2>
+            </div>
+            <div id="bookings-list" class="list" data-testid="bookings-list"></div>
+          </div>
+        </div>
+
+        <!-- Admin panel -->
+        <div id="admin-panel" class="panel hidden" data-testid="admin-panel">
+          <div class="panel-head">
+            <h2>Admin · manage slots</h2>
+          </div>
+          <form id="new-slot-form" class="slot-form" data-testid="new-slot-form">
+            <label>Start
+              <input type="datetime-local" name="start_at" required data-testid="slot-start" />
+            </label>
+            <label>Duration (min)
+              <input type="number" name="duration_min" value="30" min="5" step="5" required data-testid="slot-duration" />
+            </label>
+            <button class="btn btn-primary" type="submit" data-testid="slot-create">Add slot</button>
+          </form>
+
+          <h3 class="subhead">All bookings</h3>
+          <div id="all-bookings" class="list" data-testid="all-bookings"></div>
+        </div>
+      </section>
+
+      <div id="toast" class="toast hidden" data-testid="toast"></div>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

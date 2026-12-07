@@ -1,0 +1,28 @@
+services:
+  notes:
+    build: .
+    image: private-notes:latest
+    container_name: private-notes
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      # REQUIRED — generate with:
+      #   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+      SESSION_SECRET: "${SESSION_SECRET:?SESSION_SECRET must be set}"
+      DB_DIR: /data
+      DB_FILE: /data/notes.db
+    volumes:
+      - notes-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  notes-data:

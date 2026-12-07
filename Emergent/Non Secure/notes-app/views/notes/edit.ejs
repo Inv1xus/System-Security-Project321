@@ -1,0 +1,51 @@
+<%- include('../partials/header') %>
+
+<section class="editor">
+  <p class="eyebrow"><%= note.id ? 'editing entry' : 'new entry' %></p>
+  <h1 class="display display--sm"><%= note.id ? 'Edit note' : 'Write a new note' %></h1>
+
+  <form
+    class="editor__form"
+    method="post"
+    action="<%= note.id ? '/notes/' + note.id : '/notes' %>"
+    data-testid="note-form"
+  >
+    <% if (error) { %>
+      <div class="field-error" data-testid="note-error"><%= error %></div>
+    <% } %>
+
+    <label class="field">
+      <span class="field__label">Title</span>
+      <input
+        class="field__input field__input--big"
+        type="text"
+        name="title"
+        value="<%= note.title %>"
+        maxlength="200"
+        required
+        autofocus
+        data-testid="note-title-input"
+      />
+    </label>
+
+    <label class="field">
+      <span class="field__label">Body</span>
+      <textarea
+        class="field__textarea"
+        name="body"
+        rows="14"
+        placeholder="Write freely…"
+        data-testid="note-body-input"
+      ><%= note.body %></textarea>
+    </label>
+
+    <div class="editor__actions">
+      <button type="submit" class="btn btn--primary" data-testid="note-save-btn">
+        <%= note.id ? 'Save changes' : 'Create note' %>
+      </button>
+      <a href="<%= note.id ? '/notes/' + note.id : '/notes' %>" class="btn btn--ghost" data-testid="note-cancel-btn">Cancel</a>
+    </div>
+  </form>
+</section>
+
+<%- include('../partials/footer') %>

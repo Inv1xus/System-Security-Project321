@@ -1,0 +1,44 @@
+<%- include('partials/header', { username: username, logoutCsrfToken: csrfToken }) %>
+
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-semibold tracking-tight">My notes</h1>
+  <a href="/notes/new" class="rounded-lg bg-indigo-600 text-white px-4 py-2 text-sm font-medium hover:bg-indigo-700 transition">
+    + New note
+  </a>
+</div>
+
+<% if (!notes.length) { %>
+  <div class="bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center">
+    <p class="text-slate-600 mb-4">You haven't written any notes yet.</p>
+    <a href="/notes/new" class="rounded-lg bg-indigo-600 text-white px-4 py-2 text-sm font-medium hover:bg-indigo-700 transition">
+      Write your first note
+    </a>
+  </div>
+<% } else { %>
+  <ul class="space-y-3">
+    <% notes.forEach(function(n){ %>
+      <li class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:shadow transition">
+        <div class="flex items-start justify-between gap-4">
+          <div class="min-w-0 flex-1">
+            <h2 class="font-semibold text-slate-900 truncate"><%= n.title %></h2>
+            <p class="text-sm text-slate-600 mt-1 whitespace-pre-wrap line-clamp-3"><%= n.content %></p>
+            <p class="text-xs text-slate-400 mt-3">
+              Updated <%= new Date(n.updated_at).toLocaleString() %>
+              · Created <%= new Date(n.created_at).toLocaleString() %>
+            </p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <a href="/notes/<%= n.id %>/edit" class="text-sm text-indigo-600 hover:underline">Edit</a>
+            <form method="post" action="/notes/<%= n.id %>/delete"
+                  onsubmit="return confirm('Delete this note? This cannot be undone.');">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <button type="submit" class="text-sm text-rose-600 hover:underline">Delete</button>
+            </form>
+          </div>
+        </div>
+      </li>
+    <% }) %>
+  </ul>
+<% } %>
+
+<%- include('partials/footer') %>
