@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Appointments</title>
+  <meta name="description" content="Book and manage appointments." />
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Appointments</div>
+    <div class="account" id="account" hidden>
+      <span id="account-email"></span>
+      <span class="badge" id="account-role" hidden>Admin</span>
+      <button type="button" class="btn btn-ghost" id="logout-btn">Log out</button>
+    </div>
+  </header>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <main class="container">
+    <!-- Signed out -->
+    <section id="auth-view" class="card auth-card" hidden>
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab active" id="tab-login" role="tab" aria-selected="true">Log in</button>
+        <button type="button" class="tab" id="tab-signup" role="tab" aria-selected="false">Sign up</button>
+      </div>
+      <form id="auth-form" novalidate>
+        <label for="auth-email">Email</label>
+        <input id="auth-email" name="email" type="email" autocomplete="email" required maxlength="254" />
+        <label for="auth-password">Password</label>
+        <input id="auth-password" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128" />
+        <p class="hint" id="password-hint" hidden>At least 8 characters.</p>
+        <p class="error" id="auth-error" hidden></p>
+        <button type="submit" class="btn btn-primary" id="auth-submit">Log in</button>
+      </form>
+    </section>
+
+    <!-- Signed in -->
+    <div id="app-view" hidden>
+      <section class="card">
+        <div class="card-head">
+          <h2>Available time slots</h2>
+          <button type="button" class="btn btn-ghost" id="refresh-btn">Refresh</button>
+        </div>
+        <p class="empty" id="slots-empty" hidden>No open slots right now. Check back later.</p>
+        <ul class="list" id="slots-list"></ul>
+      </section>
+
+      <section class="card">
+        <h2>My bookings</h2>
+        <p class="empty" id="mine-empty" hidden>You have no bookings yet.</p>
+        <ul class="list" id="mine-list"></ul>
+      </section>
+
+      <!-- Admin -->
+      <div id="admin-view" hidden>
+        <section class="card">
+          <h2>Add a time slot</h2>
+          <form id="slot-form" class="row-form" novalidate>
+            <div>
+              <label for="slot-start">Starts</label>
+              <input id="slot-start" type="datetime-local" required />
+            </div>
+            <div>
+              <label for="slot-duration">Length</label>
+              <select id="slot-duration">
+                <option value="15">15 min</option>
+                <option value="30" selected>30 min</option>
+                <option value="45">45 min</option>
+                <option value="60">1 hour</option>
+                <option value="90">1.5 hours</option>
+                <option value="120">2 hours</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Add slot</button>
+          </form>
+          <p class="error" id="slot-error" hidden></p>
+        </section>
+
+        <section class="card">
+          <h2>All upcoming slots</h2>
+          <p class="empty" id="admin-slots-empty" hidden>No upcoming slots. Add one above.</p>
+          <ul class="list" id="admin-slots-list"></ul>
+        </section>
+
+        <section class="card">
+          <h2>All bookings</h2>
+          <p class="empty" id="admin-bookings-empty" hidden>No bookings yet.</p>
+          <div class="table-wrap">
+            <table id="admin-bookings-table" hidden>
+              <thead>
+                <tr><th>When</th><th>Booked by</th><th>Status</th><th></th></tr>
+              </thead>
+              <tbody id="admin-bookings-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

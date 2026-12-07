@@ -1,0 +1,25 @@
+services:
+  notes:
+    build: .
+    image: private-notes:latest
+    container_name: private-notes
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      # Uncomment when running behind a reverse proxy (nginx, Caddy, Traefik...)
+      # so rate limiting sees real client IPs:
+      # TRUST_PROXY: "1"
+    volumes:
+      - notes-data:/app/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  notes-data:

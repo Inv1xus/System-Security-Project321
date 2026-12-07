@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Private Notes</title>
+  <meta name="description" content="A private place for your notes. Only you can read them.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">Private&nbsp;Notes</span>
+    <div id="account" class="account" hidden>
+      <span id="whoami" class="whoami"></span>
+      <button id="logout-btn" class="btn btn-ghost" type="button">Log out</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="loading-view" class="center">
+      <p class="muted">Loading&hellip;</p>
+    </section>
+
+    <section id="auth-view" class="center" hidden>
+      <div class="card auth-card">
+        <h1 id="auth-title">Welcome back</h1>
+        <p class="muted" id="auth-subtitle">Log in to see your notes.</p>
+        <form id="auth-form" novalidate>
+          <label for="username">Username</label>
+          <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required>
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+          <p id="auth-hint" class="hint" hidden>3&ndash;32 characters for the username (letters, numbers, . - _). At least 8 characters for the password.</p>
+          <p id="auth-error" class="error" role="alert"></p>
+          <button id="auth-submit" type="submit" class="btn btn-primary btn-block">Log in</button>
+        </form>
+        <p class="switch">
+          <span id="switch-text">New here?</span>
+          <button id="switch-mode" type="button" class="link">Create an account</button>
+        </p>
+      </div>
+    </section>
+
+    <section id="notes-view" class="notes-layout" hidden>
+      <aside class="sidebar">
+        <button id="new-note-btn" class="btn btn-primary btn-block" type="button">+ New note</button>
+        <ul id="note-list" class="note-list" aria-label="Your notes"></ul>
+        <p id="empty-list" class="muted empty" hidden>No notes yet. Write your first one.</p>
+      </aside>
+
+      <section class="card editor">
+        <form id="note-form" novalidate>
+          <input id="note-title" class="title-input" name="title" placeholder="Title" maxlength="200" aria-label="Title" required>
+          <textarea id="note-body" class="body-input" name="body" placeholder="Start writing&hellip;" maxlength="20000" aria-label="Note"></textarea>
+          <p id="note-error" class="error" role="alert"></p>
+          <div class="editor-actions">
+            <span id="note-status" class="muted small"></span>
+            <button id="delete-note-btn" type="button" class="btn btn-danger" hidden>Delete</button>
+            <button id="save-note-btn" type="submit" class="btn btn-primary">Save</button>
+          </div>
+        </form>
+      </section>
+    </section>
+  </main>
+</body>
+</html>
