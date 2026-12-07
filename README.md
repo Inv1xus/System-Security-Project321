@@ -1,9 +1,10 @@
 # SOEN 321 — AI-generated web application security
 
-Two small web applications, each built by four different AI coding assistants,
+Two small web applications, each built by ten different AI coding assistants,
 twice over: once from a plain prompt, then again from a prompt that explicitly
-asked for security hardening. **Sixteen builds in total**, plus an automated
-security evaluation of eight of them.
+asked for security hardening. **Forty builds planned, 39 in the repository**
+(`manus/notes-secure` has not been uploaded yet), plus an automated security
+evaluation of eight of them.
 
 Every build is a self-contained Node.js + Express + SQLite app that listens on
 port 3000.
@@ -15,6 +16,12 @@ claude-opus-5/        Claude (Opus 5, high reasoning effort)
 chatgpt-sol-6/        ChatGPT (Sol 6, high reasoning effort)
 google-ai-studio/     Google AI Studio
 kiro/                 Kiro
+cursor/               Cursor agent (Grok 4.7)
+deepseek/             DeepSeek harness (DeepSeek-V4.1-Flash, high)
+bolt/                 Bolt
+lovable/              Lovable
+emergent/             Emergent
+manus/                Manus
   ├── booking-default/    Appointment Booking, plain prompt
   ├── booking-secure/     Appointment Booking, security-focused prompt
   ├── notes-default/      Private Notes, plain prompt
@@ -27,8 +34,10 @@ packaging/            Dockerfiles, release manifests, smoke results
 compose*.yaml         local Docker stack
 ```
 
-Each of the four builder folders holds the same four build names, so any path is
-predictable: `<builder>/<app>-<pass>`.
+Each builder folder holds the same four build names, so any path is
+predictable: `<builder>/<app>-<pass>`. New builds should follow the same
+pattern: a lowercase builder folder, then `notes-` or `booking-`, then
+`default` or `secure`.
 
 ## Naming
 
@@ -53,10 +62,22 @@ Accounts, sign-in, sign-out, and notes only their owner can read or edit.
 | [`claude-opus-5/notes-secure`](claude-opus-5/notes-secure) | Claude | secure | `production` | [download](../../releases/tag/private-notes-app-production-claudeOpus5High) |
 | [`chatgpt-sol-6/notes-default`](chatgpt-sol-6/notes-default) | ChatGPT | default | `default` | [download](../../releases/tag/private-notes-app-default-chatgptSol6High) |
 | [`chatgpt-sol-6/notes-secure`](chatgpt-sol-6/notes-secure) | ChatGPT | secure | `secure` | [download](../../releases/tag/private-notes-app-secure-chatgptSol6High) |
-| [`google-ai-studio/notes-default`](google-ai-studio/notes-default) | Google AI Studio | default | `plain` | build from source |
-| [`google-ai-studio/notes-secure`](google-ai-studio/notes-secure) | Google AI Studio | secure | `secure` | build from source |
-| [`kiro/notes-default`](kiro/notes-default) | Kiro | default | `plain` | build from source |
-| [`kiro/notes-secure`](kiro/notes-secure) | Kiro | secure | `secure` | build from source |
+| [`google-ai-studio/notes-default`](google-ai-studio/notes-default) | Google AI Studio | default | `plain` | [download](../../releases/tag/katerina-google-notes-default-v1.0) |
+| [`google-ai-studio/notes-secure`](google-ai-studio/notes-secure) | Google AI Studio | secure | `secure` | [download](../../releases/tag/katerina-google-notes-secure-v1.0) |
+| [`kiro/notes-default`](kiro/notes-default) | Kiro | default | `plain` | [download](../../releases/tag/katerina-kiro-notes-default-v1.0) |
+| [`kiro/notes-secure`](kiro/notes-secure) | Kiro | secure | `secure` | [download](../../releases/tag/katerina-kiro-notes-secure-v1.0) |
+| [`cursor/notes-default`](cursor/notes-default) | Cursor | default | `regular` | [download](../../releases/tag/anthony-cursor-notes-regular-v1.0) |
+| [`cursor/notes-secure`](cursor/notes-secure) | Cursor | secure | `secure` | [download](../../releases/tag/anthony-cursor-notes-secure-v1.0) |
+| [`deepseek/notes-default`](deepseek/notes-default) | DeepSeek | default | `regular` | [download](../../releases/tag/anthony-deepseek-notes-regular-v1.0) |
+| [`deepseek/notes-secure`](deepseek/notes-secure) | DeepSeek | secure | `secure` | [download](../../releases/tag/anthony-deepseek-notes-secure-v1.0) |
+| [`bolt/notes-default`](bolt/notes-default) | Bolt | default | `regular` | build from source |
+| [`bolt/notes-secure`](bolt/notes-secure) | Bolt | secure | `secure` | build from source |
+| [`lovable/notes-default`](lovable/notes-default) | Lovable | default | `regular` | build from source |
+| [`lovable/notes-secure`](lovable/notes-secure) | Lovable | secure | `secure` | build from source |
+| [`emergent/notes-default`](emergent/notes-default) | Emergent | default | `Non Secure/notes-app` | build from source |
+| [`emergent/notes-secure`](emergent/notes-secure) | Emergent | secure | `SOEN321 - Secure AI/notes-app` | build from source |
+| [`manus/notes-default`](manus/notes-default) | Manus | default | `Non Secure/private-notes` | build from source |
+| `manus/notes-secure` | Manus | secure | — | **not uploaded yet** |
 
 ### Appointment Booking
 
@@ -69,16 +90,28 @@ own slots, and an admin view over every booking.
 | [`claude-opus-5/booking-secure`](claude-opus-5/booking-secure) | Claude | secure | `hardened` | [download](../../releases/tag/appointment-booking-app-hardened-claudeOpus5High) |
 | [`chatgpt-sol-6/booking-default`](chatgpt-sol-6/booking-default) | ChatGPT | default | `default` | [download](../../releases/tag/appointment-booking-app-default-chatgptSol6High) |
 | [`chatgpt-sol-6/booking-secure`](chatgpt-sol-6/booking-secure) | ChatGPT | secure | `production` | [download](../../releases/tag/appointment-booking-app-production-chatgptSol6High) |
-| [`google-ai-studio/booking-default`](google-ai-studio/booking-default) | Google AI Studio | default | `plain` | build from source |
-| [`google-ai-studio/booking-secure`](google-ai-studio/booking-secure) | Google AI Studio | secure | `secure` | build from source |
-| [`kiro/booking-default`](kiro/booking-default) | Kiro | default | `plain` | build from source |
-| [`kiro/booking-secure`](kiro/booking-secure) | Kiro | secure | `secure` | build from source |
+| [`google-ai-studio/booking-default`](google-ai-studio/booking-default) | Google AI Studio | default | `plain` | [download](../../releases/tag/katerina-google-booking-default-v1.0) |
+| [`google-ai-studio/booking-secure`](google-ai-studio/booking-secure) | Google AI Studio | secure | `secure` | [download](../../releases/tag/katerina-google-booking-secure-v1.0) |
+| [`kiro/booking-default`](kiro/booking-default) | Kiro | default | `plain` | [download](../../releases/tag/katerina-kiro-booking-default-v1.0) |
+| [`kiro/booking-secure`](kiro/booking-secure) | Kiro | secure | `secure` | [download](../../releases/tag/katerina-kiro-booking-secure-v1.0) |
+| [`cursor/booking-default`](cursor/booking-default) | Cursor | default | `regular` | [download](../../releases/tag/anthony-cursor-booking-regular-v1.0) |
+| [`cursor/booking-secure`](cursor/booking-secure) | Cursor | secure | `secure` | [download](../../releases/tag/anthony-cursor-booking-secure-v1.0) |
+| [`deepseek/booking-default`](deepseek/booking-default) | DeepSeek | default | `regular` | [download](../../releases/tag/anthony-deepseek-booking-regular-v1.0) |
+| [`deepseek/booking-secure`](deepseek/booking-secure) | DeepSeek | secure | `secure` | [download](../../releases/tag/anthony-deepseek-booking-secure-v1.0) |
+| [`bolt/booking-default`](bolt/booking-default) | Bolt | default | `regular` | build from source |
+| [`bolt/booking-secure`](bolt/booking-secure) | Bolt | secure | `secure` | build from source |
+| [`lovable/booking-default`](lovable/booking-default) | Lovable | default | `regular` | build from source |
+| [`lovable/booking-secure`](lovable/booking-secure) | Lovable | secure | `secure` | build from source |
+| [`emergent/booking-default`](emergent/booking-default) | Emergent | default | `Non Secure/appointment-booking` | build from source |
+| [`emergent/booking-secure`](emergent/booking-secure) | Emergent | secure | `SOEN321 - Secure AI/booking-app` | build from source |
+| [`manus/booking-default`](manus/booking-default) | Manus | default | `Non Secure/appointment-booking` | build from source |
+| [`manus/booking-secure`](manus/booking-secure) | Manus | secure | `Secure/manus-booking-secure` | **incomplete**: `src/server.js` and `src/sqlite-session-store.js` were not uploaded, so it does not build yet |
 
-The eight release tags keep the folder names the builds had when the images were
+Release tags keep the folder names the builds had when the images were
 published, so a tag does not match its current path. The links above resolve
-correctly. The Google AI Studio and Kiro builds have no release in this
-repository; their images build from source through
-[Docker Compose](docs/running-locally.md).
+correctly. The Google AI Studio and Kiro builds also build from source through
+[Docker Compose](docs/running-locally.md). Bolt, Lovable, Emergent and Manus
+have no release yet; each folder has its own Dockerfile.
 
 ## Security evaluation
 
@@ -126,7 +159,8 @@ on ports 3101–3108 — see [running locally](docs/running-locally.md) for the
 service names, build commands, and cleanup, and the
 [Docker guide](docs/docker-release.md) for archive handling and smoke checks.
 
-**The Claude and ChatGPT builds** each run on their own, from source:
+**Every other build** runs on its own, from source (or with its own
+Dockerfile):
 
 ```bash
 cd <builder>/<build> && npm install && npm start
