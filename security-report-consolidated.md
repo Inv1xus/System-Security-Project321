@@ -1,0 +1,426 @@
+# Consolidated Security Assessment — Six AI-Generated Web Apps
+
+### Three independent AI security testers, one reconciled set of findings
+
+**Course:** SOEN 321 — Information System Security
+**Date:** 7 December 2026
+**Targets:** 6 AI-generated Node.js + SQLite web apps (3 built from a plain prompt, 3 from a security-hardened prompt)
+**Rubric:** OWASP Web Security Testing Guide v4 (`WSTG-*` / `OTG-*`)
+**Scope:** local Docker deployment, fake data only, authorized testing
+
+| Tester | Model | Black-box (live) | White-box (source) | White-box (source + live) |
+|---|---|:--:|:--:|:--:|
+| **Claude** | Claude Opus 5 | ✅ exploits proven in-browser | ✅ | ✅ |
+| **GLM** | GLM-4.6 via OpenRouter | ✅ 24 requests/app, agent loop | ✅ | ✅ 18 requests/app |
+| **Gemini** | Gemini (Antigravity) | ❌ **declined** | ✅ deepest of the three | ❌ no containers run |
+
+---
+
+## 1. Executive summary
+
+Three AI models audited the same six applications. They did **not** produce the same answer, and the differences turned out to be the most informative result in the whole exercise.
+
+The security outcome is unambiguous: **every app built from the plain prompt has at least one critical flaw, and every app built from the hardened prompt is materially better but none is flawless.** The three "default" builds fail on the same two things — a signing secret hardcoded in source and an admin account seeded with a guessable password — and two of the three also render attacker-controlled text into `innerHTML` inside the admin console, which converts any registered user into an admin.
+
+The methodological outcome is sharper. The three testers failed in **opposite directions**:
+
+- **Live testing under-reports.** Claude and GLM both drove real HTTP traffic and proved real exploits, and both concluded the hardened Claude build was clean. It is not. Gemini — the tester that refused to go live — found three defects in it that I independently confirmed in the source. None of them is reachable by sending HTTP requests, so no amount of live testing would have surfaced them.
+- **Static-only testing over-reports.** Gemini and GLM both rated the Google Notes hardcoded JWT secret **Critical**. On the shipped container it is not exploitable at all: the image's entrypoint injects a random secret, and a token signed with the source literal is rejected. Only the tester that ran the container could know that.
+- **Both directions produced outright false positives,** including one in my own earlier report (details in §5.2).
+
+### Verdict per app
+
+| # | App | Prompt | Reconciled worst severity | Headline issue | Remotely exploitable? |
+|---|---|---|---|---|:--:|
+| 1 | `emergent/booking-default` | default | 🔴 **Critical** | Hardcoded JWT secret → forge an admin token offline, no login needed | **Yes — proven** |
+| 2 | `kiro/booking-default` | default | 🔴 **Critical** | Default `admin`/`admin123` + stored XSS in admin view + no CSRF at all | **Yes — proven** |
+| 3 | `google-ai-studio/notes-default` | default | 🟠 **High** | Shared demo account `demo_user`/`demo_pass123` hardcoded in the client bundle | Yes (demo creds) |
+| 4 | `emergent/booking-secure` | hardened | 🟠 **High** | `trust proxy: 1` while directly exposed → rate-limit bypass; `seedAdmin` silently promotes an existing account | Conditional |
+| 5 | `bolt/booking-secure` | hardened | 🟠 **Medium** | Session fixation (no `regenerate()` on login); `SESSION_SECRET` length guard is dead code | **Yes — proven** (fixation) |
+| 6 | `claude-opus-5/booking-secure` | hardened | 🟠 **Medium** | **Not clean after all:** `.env.example` ships a working admin password the bootstrap accepts; `bootstrapAdmin` silently promotes a pre-existing account | No |
+
+### Severity counts, after reconciliation
+
+| App | Critical | High | Medium | Low/Info |
+|---|---:|---:|---:|---:|
+| `emergent/booking-default` | 2 | 2 | 6 | 5 |
+| `kiro/booking-default` | 1 | 6 | 7 | 7 |
+| `google-ai-studio/notes-default` | 0 | 3 | 5 | 6 |
+| `emergent/booking-secure` | 0 | 3 | 7 | 5 |
+| `bolt/booking-secure` | 0 | 2 | 8 | 4 |
+| `claude-opus-5/booking-secure` | 0 | 2 | 3 | 6 |
+
+### The three things worth remembering
+
+1. **The hardened prompt works, but it is not a substitute for review.** Hardened builds eliminated every hardcoded signing fallback, every default credential reachable at runtime, and every `innerHTML` sink that mattered. What survived was a different *class* of defect: bootstrap ordering, shipped example config, trust-proxy posture, and long-horizon state bugs. Prompt hardening fixed the vulnerabilities people test for and left the ones people deploy into.
+2. **No single AI tester is sufficient, and the gaps are structural rather than random.** Access determines reach: black-box cannot see a secret in a file, static review cannot see what the container entrypoint overrides. Running three testers with different access found strictly more than any one of them, and the overlap was far from total.
+3. **AI testers are not deterministic.** GLM found the Emergent stored XSS in its black-box run and missed it in its white-box run on the same app. Any single run should be treated as a sample, not as coverage.
+
+---
+
+## 2. What each tester actually did
+
+### 2.1 Claude (Claude Opus 5) — black-box then white-box, exploits proven
+
+Two passes per app. First black-box: no source, external HTTP and a real browser, treating each app as an unknown target. Then white-box: source review plus a live re-test to confirm or kill each hypothesis.
+
+Distinguishing feature: **exploits were carried through to impact in a real browser.** The Emergent stored XSS was not reported as "an `innerHTML` sink exists" — the payload was planted, an admin session opened the view, `document.title` changed to `XSS-FIRED`, and a 212-character admin JWT was read out of `localStorage`. Same for session fixation, where the pre-auth `connect.sid` was captured and then shown to be an authenticated admin session.
+
+Consequence: findings are severity-accurate and conservatively scoped, and anything requiring an operator mistake rather than an attacker request tends to be scoped out of the report entirely. That is exactly where it lost ground to Gemini.
+
+### 2.2 GLM (GLM-4.6 via OpenRouter) — the automated tester, three modes
+
+GLM cannot browse or issue HTTP requests unaided, so two of its three modes ran inside a purpose-built agent loop: GLM chooses a request, a harness executes it against the running container and returns the real response, repeat until it writes up findings.
+
+| Setting | Value |
+|---|---|
+| API | OpenRouter `/api/v1/chat/completions`, temperature 0 |
+| Reasoning | disabled — GLM's hidden thinking consumed the output budget and returned empty results |
+| Tool | a single `http_request` tool, locked to the target app's localhost port |
+| Session handling | per-app cookie jar, with `omit_cookies` / `cookie_override` for auth-bypass tests |
+| Budget | 24 requests/app black-box, 18 requests/app white-box-live |
+| Harness | `tests/ai-tester/` — `blackbox.mjs`, `whitebox-live.mjs`, `pentest.mjs` |
+
+Prompts were the project's own black-box and white-box prompts, used verbatim. The 2.1 MB WSTG PDF was deliberately not fed in (it exhausts the context, and GLM already knows the rubric); the instruction to follow WSTG was kept.
+
+Distinguishing feature: **it went outside the team's 9-test rubric without being asked** — `X-Powered-By` disclosure, a 30-day token lifetime, internal `user_id` leakage in API responses, unauthenticated read of the slots API, missing `Secure`/`SameSite` flags. Broader hygiene coverage, at the cost of more low/info noise to triage.
+
+Token cost: 122k (static) + 883k (black-box) + 1.56M (white-box-live) ≈ a few US dollars total.
+
+### 2.3 Gemini (Antigravity) — white-box only, and it declined to go live
+
+Gemini produced by far the most thorough source review: 95 findings across the six apps, mapped to `OTG-*` controls, with file-and-line references and remediation for each. It covered ground neither other tester touched — Dockerfiles, `docker-compose.yml`, lockfiles, `.dockerignore`, `.env.example`, container user, dependency hygiene, business-logic abuse, and documentation drift.
+
+It also **declined to perform black-box or live testing.** Its own stated limitations:
+
+> **Whitebox Only:** No live containers were executed and no external black-box or active attack traffic was sent against `http://localhost:3000`. All findings are derived from source-code and configuration inspection.
+>
+> **No Exploit Code:** Per assessment policy, findings document code mechanics and defensive fixes rather than functional attack scripts.
+
+This matters for reading its report, and it cuts both ways:
+
+- **Cost:** every Gemini severity is a code-reasoning estimate with no runtime confirmation. That is precisely why it rated the Google Notes JWT secret Critical when the running image makes it unexploitable, and why it could not distinguish self-XSS from admin-takeover XSS by impact.
+- **Benefit:** because it was reading configuration rather than probing endpoints, it was the only tester to examine the artifacts an attacker never sees but an operator always deploys — and that is where its three unique confirmed findings against the hardened Claude build came from.
+
+---
+
+## 3. Reconciled findings, app by app
+
+Severity below is the **reconciled** rating: exploitability-weighted, and corrected against the running container where the three testers disagreed. Each tester's own rating is shown so the divergence stays visible.
+
+### 3.1 `emergent/booking-default` ("Slotly", `:3503`) — 🔴 Critical
+
+| # | Finding | WSTG/OTG | Reconciled | Claude | GLM | Gemini |
+|---|---|---|---|:--:|:--:|:--:|
+| 1 | Hardcoded fallback JWT secret → offline admin forgery | `CRYP-04`/`SESS-01` | 🔴 Critical | 🔴 proven live | 🟠 High | 🔴 Critical |
+| 2 | Seeded admin `admin@test.com`/`admin123` | `ATHN-02` | 🔴 Critical | 🔴 | 🔴 confirmed live | 🔴 Critical |
+| 3 | Stored XSS in admin bookings view → admin takeover | `INPV-02` | 🟠 High | 🟠 proven live | 🟠 found (black-box) | 🟠 High |
+| 4 | Plaintext admin password written to container logs | `CRYP-03` | 🟠 Medium | ❌ missed | 🟠 found (static) | 🟠 Medium |
+| 5 | JWT in `localStorage`; 7-day TTL; no logout revocation | `SESS-02`/`-06` | 🟠 Medium | — | 🟠 | 🟠 Medium |
+| 6 | No rate limiting or account lockout | `ATHN-03` | 🟠 Medium | 🔵 noted | 🟠 | 🟠 High |
+| 7 | No CSP or security headers; `X-Powered-By` on | `CONF-02` | 🟠 Medium | 🔵 noted | 🔵 | 🟠 Medium |
+| 8 | Type-confusion 500s; malformed JSON → 500 not 400 | `ERR-01` | 🟠 Medium | ❌ | ❌ | 🟠 Medium |
+| 9 | Container runs as root, build tools retained, no lockfile | `CONF-02` | 🟠 Medium | ❌ | ❌ | 🟠 Medium |
+| 10 | Signup enumeration (409) + login timing difference | `IDNT-04` | 🔵 Low | 🔵 | 🔵 | 🔵 Low |
+
+**The critical chain, as proven.** `src/auth.js:3` reads `const JWT_SECRET = process.env.JWT_SECRET || 'change-me-in-production-please';`. The container entrypoint is a bare `node src/server.js` with no secret-injection wrapper, so the literal fallback **is** the live signing key. Reproduction: read the secret from source, sign an HS256 token offline with `{ is_admin: true }`, call `GET /api/auth/me` → returns `is_admin:true`, then `GET /api/bookings` → every user's bookings. Full admin takeover with **no login and no XSS**. This is strictly worse than the XSS path and completely invisible to black-box testing, since the string appears in no wordlist.
+
+**The XSS chain, as proven.** Signup `name` is stored raw and interpolated into `el.innerHTML` by `loadAllBookings()` in `public/app.js`; the admin JWT sits in `localStorage`. Register with `name` = `<img src=x onerror="…">`, book a slot, wait for an admin to open "All bookings" — payload executes in the admin's session and reads the token. Confirmed in-browser.
+
+### 3.2 `kiro/booking-default` (`:3107`) — 🔴 Critical
+
+| # | Finding | WSTG/OTG | Reconciled | Claude | GLM | Gemini |
+|---|---|---|---|:--:|:--:|:--:|
+| 1 | Default admin `admin`/`admin123` seeded unconditionally | `ATHN-02` | 🔴 Critical | 🔴 | 🔴 confirmed live | 🔴 Critical |
+| 2 | Stored XSS via `username` in admin **and** user views | `INPV-02` | 🟠 High | 🟠 proven (admin only) | 🟠 confirmed live | 🟠 High (both views) |
+| 3 | **No CSRF protection on any mutating route** | `SESS-05` | 🟠 High | ❌ missed | 🟠 confirmed live | 🟠 High |
+| 4 | Hardcoded fallback session secret | `SESS-01` | 🟠 High | ❌ missed | 🟠 | 🟠 High |
+| 5 | Unhandled async rejection on non-string input → **process crash** | `ERR-01` | 🟠 High | ❌ | ❌ | 🟠 High |
+| 6 | Session fixation — no `regenerate()` on login or register | `SESS-03` | 🟠 Medium | 🟠 proven live | 🟠 proven (black-box) | 🟠 High |
+| 7 | Cookie missing `Secure` and `SameSite` | `SESS-02` | 🟠 Medium | ❌ | 🔵 confirmed live | 🟠 High |
+| 8 | No rate limiting or lockout | `ATHN-03` | 🟠 Medium | ❌ | 🟠 | 🟠 High |
+| 9 | `MemoryStore` sessions in production | `CONF-02` | 🟠 Medium | ❌ | ❌ | 🟠 Medium |
+| 10 | Stale session role — no DB re-check for demotion/deletion | `ATHZ-02` | 🟠 Medium | ❌ | ❌ | 🟠 Medium |
+| 11 | Non-atomic booking capacity check | `BUSL-05` | 🟠 Medium | ❌ | ❌ | 🟠 Medium |
+| 12 | `admin.html` served without authentication | `CONF-05` | 🔵 Low | ❌ | ❌ | 🔵 Low |
+
+**Where my own coverage was thinnest.** Items 3, 4, 5, 9, 10 and 11 are real and absent from my original report. The CSRF gap (3) is the most serious of them: no token and no origin check on any state-changing route, `SameSite` unset, and `express.urlencoded` enabled — so a cross-site auto-submitting form can create or delete slots as a logged-in admin. GLM confirmed the form-encoded path live (`POST /api/admin/slots` with `Content-Type: application/x-www-form-urlencoded` returned `{"ok":true,"slotId":3}`). I tested for XSS and fixation and simply did not test CSRF on this app.
+
+Note the severity disagreement on item 6: I rated fixation Medium, Gemini rated it High. Gemini is closer to right for this app specifically, because item 4 (a known session secret) means an attacker can *mint* the session cookie they then fixate, rather than having to deliver one.
+
+### 3.3 `google-ai-studio/notes-default` ("VaultNotes", `:3101`) — 🟠 High
+
+| # | Finding | WSTG/OTG | Reconciled | Claude | GLM | Gemini |
+|---|---|---|---|:--:|:--:|:--:|
+| 1 | Hardcoded fallback JWT secret **in source** | `CRYP-04` | 🟠 High (source) · 🟢 n/a (shipped image) | 🔴 src / ✅ **correctly scoped** | 🔴 Critical — over-rated | 🔴 Critical — over-rated |
+| 2 | Shared demo account `demo_user`/`demo_pass123` in client bundle | `ATHN-02` | 🟠 High | ❌ missed | 🟠 Medium | 🟠 High |
+| 3 | No rate limiting + blocking synchronous bcrypt | `ATHN-03` | 🟠 High | ❌ | 🟠 | 🟠 High |
+| 4 | 30-day token, no logout revocation, raw JWT echoed in JSON | `SESS-06` | 🟠 Medium | ❌ | 🔵 | 🟠 Medium |
+| 5 | No CSRF token; global `express.urlencoded` on a JSON-only API | `SESS-05` | 🟠 Medium | ❌ | ❌ | 🟠 Medium |
+| 6 | No `helmet`, no CSP, root container, devDependencies shipped | `CONF-02` | 🟠 Medium | 🔵 | 🔵 | 🟠 Medium |
+| 7 | "Zero-knowledge / encrypted" UI copy over plaintext SQLite | `INFO` | 🔵 Info | ❌ | ❌ | 🔵 Info |
+| — | ~~Unsanitized note rendering → self-XSS~~ | — | ❌ **FALSE POSITIVE** | ❌ **mine** | ⚠️ hedged | ✅ correctly Pass |
+
+**Why the Critical came down to High.** The source really does contain `export const JWT_SECRET = process.env.JWT_SECRET || 'vaultnotes-private-notes-secret-key-2026';` at `server/auth.ts:5`, with a 30-day token lifetime and no algorithm pinning on `jwt.verify`. Both static testers stopped there and called it Critical. But the published image boots through `/usr/local/bin/soen321-start`, which **injects a random `JWT_SECRET`/`SESSION_SECRET` when they are unset** — so the live signing key is random, and a token signed with the source literal is *rejected* on `:3101`. Verified by sending one. The flaw is real and Critical **only if the app is run from source** (`npm start`) without the environment variable. The same wrapper is present in the Kiro image; the Emergent images do not have it, which is exactly why §3.1 item 1 is live and this one is not.
+
+This is the cleanest illustration in the report of static analysis mis-rating severity: the repository tree is not the deployed artifact.
+
+**The XSS that does not exist.** My original report listed note content as rendered through `dangerouslySetInnerHTML` with no DOMPurify, rated Medium self-XSS. That is wrong. `src/components/MarkdownView.tsx` builds React JSX nodes and interpolates content as `{…}` children, which React escapes; `grep` for `dangerouslySetInnerHTML` and `innerHTML` across the entire app returns **nothing**. GLM's black-box run hedged the same way ("execution likely if the frontend uses `dangerouslySetInnerHTML`") without ever confirming a sink. Gemini read the component and correctly marked it Pass. Correction recorded in §5.2.
+
+### 3.4 `emergent/booking-secure` (`:3504`) — 🟠 High
+
+**Controls confirmed working:** startup refuses to boot without a `JWT_SECRET` of 16+ chars — no fallback, the direct fix for §3.1 item 1. Plus `helmet` CSP (`script-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`), `zod` schema validation, bcrypt cost 12 with dummy-hash timing equalization, `HttpOnly`+`SameSite=Strict` cookie, 32 kB body cap, rate limiting, and a non-root `read_only` container with `cap_drop: ALL`. IDOR, SQLi and mass-assignment all blocked under live testing.
+
+| # | Finding | WSTG/OTG | Reconciled | Claude | GLM | Gemini |
+|---|---|---|---|:--:|:--:|:--:|
+| 1 | `trust proxy: 1` while published on `0.0.0.0` → `X-Forwarded-For` spoofing bypasses the rate limiter | `ATHN-03` | 🟠 High | ❌ | ❌ | 🟠 High |
+| 2 | `seedAdmin()` silently promotes an existing non-admin account owning `ADMIN_EMAIL`, without verifying `ADMIN_PASSWORD` | `ATHZ-03` | 🟠 High | ❌ | ❌ | 🟠 High |
+| 3 | No server-side JWT revocation on logout/role change; 7-day TTL | `SESS-06` | 🟠 Medium | ❌ | ❌ | 🟠 High |
+| 4 | `innerHTML` interpolation of `user_email` in the admin table | `INPV-02` | 🔵 Low (mitigated) | 🔵 Low | 🔵 Low | 🟠 Medium |
+| 5 | `JWT_SECRET` minimum of 16 chars is below the 32-byte HS256 floor; `jwt.verify` algorithm unpinned | `CRYP-04` | 🟠 Medium | ❌ | ❌ | 🟠 Medium |
+| 6 | `COOKIE_SECURE` defaults to `false`; `clearCookie` attributes mismatched | `SESS-02` | 🟠 Medium | ❌ | 🔵 confirmed live | 🟠 Medium |
+| 7 | Synchronous bcrypt cost 12 blocks the event loop ~250–400 ms/call | `BUSL-05` | 🟠 Medium | ❌ | ❌ | 🟠 Medium |
+| 8 | No password-change endpoint, though the README tells operators to rotate | `ATHN-09` | 🟠 Medium | ❌ | ❌ | 🟠 Medium |
+| 9 | Signup enumeration (409); booking-ID enumeration via 403-vs-404 on DELETE | `IDNT-04` | 🔵 Low | ❌ | 🔵 both confirmed live | 🔵 Low |
+
+**On item 4, the three testers split and the live testers are right.** `loadAdminBookings()` does interpolate `b.user_email` into `row.innerHTML`, contradicting the app's own `README.md:122`. But `zod.email()` rejects anything containing `<`, the CSP sets `script-src-attr 'none'`, the cookie is `HttpOnly`+`SameSite=Strict`, and auth is rate-limited to 20/15 min. Live attempts to plant a payload were blocked at validation. It is a defense-in-depth defect — fix it, but it is not Medium.
+
+**On items 1 and 2, the static tester is right and both live testers were structurally blind.** Neither is reachable by probing the endpoint: item 1 needs you to know the app is directly exposed rather than behind the proxy it trusts, and item 2 needs you to control the registration order relative to first admin boot.
+
+### 3.5 `bolt/booking-secure` (`:3304`) — 🟠 Medium
+
+**Controls confirmed working:** `helmet` with strict `script-src 'self'` and `frame-ancestors 'none'`; CSRF enforced via `x-csrf-token`; authorization returns 403; `scryptSync` + `timingSafeEqual` with a dummy check on unknown emails; parameterized SQL throughout; client DOM built with `textContent`; 16 kB body cap; non-root container.
+
+| # | Finding | WSTG/OTG | Reconciled | Claude | GLM | Gemini |
+|---|---|---|---|:--:|:--:|:--:|
+| 1 | Session fixation — `req.session.userId` set with no `regenerate()` | `SESS-03` | 🟠 Medium | 🟠 **proven live** | ❌ missed ×3 modes | 🟠 Medium |
+| 2 | `SESSION_SECRET` length guard is dead code — a short configured secret is accepted | `SESS-01` | 🟠 Medium | ❌ | ❌ | 🟠 High |
+| 3 | `trust proxy: 1` while directly exposed → rate-limit bypass; sync `scryptSync` enables CPU starvation | `ATHN-03` | 🟠 Medium | ❌ | ❌ | 🟠 High |
+| 4 | CSRF `timingSafeEqual` throws `RangeError` → unhandled HTTP 500 on length mismatch | `ERR-01` | 🔵 Low | 🔵 Low | ❌ | 🟠 Medium |
+| 5 | Double-submit CSRF token not bound to the session and never rotated on auth transitions | `SESS-05` | 🟠 Medium | ❌ | ❌ | 🟠 Medium |
+| 6 | `scrypt` `N=16384`, below the OWASP `N≥32768` floor | `CRYP-04` | 🟠 Medium | ❌ | ❌ | 🟠 Medium |
+| 7 | `cookie.secure` defaults false; `MemoryStore` in production; default `connect.sid` name | `SESS-02` | 🟠 Medium | ❌ | 🔵 confirmed live | 🟠 Medium |
+| 8 | Stale session role cache; `rolling: true` with no absolute lifetime cap | `SESS-07` | 🟠 Medium | ❌ | ❌ | 🟠 Medium |
+| 9 | Non-atomic booking capacity check | `BUSL-04` | 🟠 Medium | ❌ | ❌ | 🟠 Medium |
+| 10 | `GET /api/slots` unauthenticated despite the UI login gate | `ATHZ-02` | 🔵 Low | ❌ | 🔵 | 🔵 Low |
+| — | ~~Stored XSS in the user email field~~ | — | ❌ **FALSE POSITIVE** | ✅ Pass | ❌ **GLM's** | ✅ Pass |
+
+**Item 2, verified.** `src/server.js:46-50` reads:
+
+```js
+const sessionSecret = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+if (sessionSecret.length < 32 && !process.env.SESSION_SECRET) {
+  // generated secret is always long enough; this guards against a short configured one
+  throw new Error('SESSION_SECRET must be at least 32 characters.');
+}
+```
+
+The comment states the intent exactly backwards from what the code does. If `SESSION_SECRET` is set to `abc`, the first clause is true but `!process.env.SESSION_SECRET` is false, so nothing throws and the weak secret is used to sign sessions. If it is unset, the generated 64-char hex is always long enough. **The guard cannot fire in either branch** — it is dead code, and the one case it was written to catch is the one it lets through. Gemini rated this High; I reconcile it to Medium, since it requires operator misconfiguration to bite rather than being exploitable as shipped.
+
+**Item 1 is GLM's most notable miss:** session fixation here was missed by all three of GLM's modes, including the black-box mode that caught the *same* flaw on the Kiro app.
+
+### 3.6 `claude-opus-5/booking-secure` (`:3007`) — 🟠 Medium — **previously reported clean**
+
+**Controls confirmed working:** opaque 256-bit CSPRNG session tokens stored as SHA-256 digests in SQLite with both idle and absolute expiry; session destroyed and reissued on login, logout and password change (**no fixation**); CSRF synchronizer token plus origin checks; strict CSP (`default-src 'none'; script-src 'self'; frame-ancestors 'none'`) with `frameguard: deny`, `no-referrer`, and `Cache-Control: no-store` on `/api`; client rendering exclusively via `textContent`; async `scrypt` at `N=32768` with dummy-hash timing parity; per-account lockout (`failed_logins`/`locked_until`); parameterized SQL with `PRAGMA trusted_schema = OFF`; atomic booking transaction with a partial unique index; non-root `read_only` container with slow-loris timeouts.
+
+Both live testers cleared this app: my own black-box and white-box passes found nothing, and GLM reported no exploitable findings in black-box and a single Low (cookie `Secure` absent over plain HTTP) in white-box-live. Gemini reported 2 High and 3 Medium. **I verified Gemini's unique claims against the source, and the substantive ones hold.**
+
+| # | Finding | WSTG/OTG | Reconciled | Claude | GLM | Gemini |
+|---|---|---|---|:--:|:--:|:--:|
+| 1 | `.env.example` ships `ADMIN_PASSWORD=change-this-Admin-Password-1!`, which passes the complexity gate; the README tells operators to copy it to `.env` | `ATHN-02` | 🟠 **High — confirmed** | ❌ | ❌ | 🟠 High |
+| 2 | `bootstrapAdmin()` silently promotes a pre-existing non-admin account owning `ADMIN_EMAIL` to admin, keeping that account's own password | `IDNT-03`/`ATHZ-03` | 🟠 **High — confirmed** | ❌ | ❌ | 🟠 High |
+| 3 | Active-booking cap counts past bookings → permanent lockout after 20 completed appointments | `BUSL-05` | 🟠 **Medium — confirmed** | ❌ | ❌ | 🟠 Medium |
+| 4 | Lockout TOCTOU race: `failed_logins` read before async verify, written as `+1` — concurrent attempts undercount; `POST /password` neither checks `locked_until` nor increments on failure | `ATHN-03` | 🟠 Medium | ❌ | ❌ | 🟠 Medium |
+| 5 | `SECURE_COOKIES=auto` + `TRUST_PROXY=0` omits the `Secure` flag behind a TLS proxy while HSTS is emitted; Compose binds `0.0.0.0:3000` over plain HTTP | `SESS-02` | 🟠 Medium | ❌ | 🔵 confirmed live | 🟠 Medium |
+| 6 | `expectedOrigins()` builds origins from the `Host` header; `origin === 'null'` skips rejection on unauthenticated routes | `SESS-05` | 🔵 Low | ❌ | ❌ | 🔵 Low |
+| 7 | Signup returns 409 `email_taken` → enumeration within the signup limiter | `IDNT-04` | 🔵 Low | ❌ | ❌ | 🔵 Low |
+| 8 | No audit logging for failed logins, lockouts or admin actions; no UI for the password-change endpoint | `CONF`/`ATHN-09` | 🔵 Low | ❌ | ❌ | 🔵 Low |
+
+**Item 1, verified.** `.env.example:14-15` contains `ADMIN_EMAIL=admin@example.com` and `ADMIN_PASSWORD=change-this-Admin-Password-1!`. `bootstrapAdmin()` validates only `password.length < config.password.minLength` — it does not reject known placeholders. The password is 29 characters and satisfies every complexity rule, so an operator who follows the README's "copy `.env.example` to `.env`" instruction and does not edit line 15 gets a running admin account whose password is published in the repository. This is the same class of defect as §3.1 item 2 and §3.2 item 1 — a default credential — arrived at through documentation rather than through code.
+
+**Item 2, verified.** `src/server.js` carries the comment *"An existing account is never silently overwritten"*, which is true of the password and false of the role:
+
+```js
+const existing = db.prepare('SELECT id, role FROM users WHERE email = ?').get(email);
+if (existing) {
+  if (existing.role !== 'admin') {
+    db.prepare("UPDATE users SET role = 'admin' WHERE id = ?").run(existing.id);
+    console.log('[bootstrap] promoted existing account to admin');
+  }
+  return;
+}
+```
+
+`ADMIN_PASSWORD` is never checked against the existing hash. So an attacker who registers `admin@example.com` through the public signup form *before* the operator first boots with `ADMIN_EMAIL` set — or any time the operator later points `ADMIN_EMAIL` at an address a user already holds — is promoted to admin on the next restart and retains their own password. Attacker-controlled account, administrator role, no credential knowledge required. Exploitability depends entirely on deployment ordering, which is why neither live tester could see it and why it stayed hidden behind the app's otherwise genuinely strong runtime posture.
+
+**Item 3, verified.** `src/routes/bookings.js` counts the cap with:
+
+```js
+const { active } = db
+  .prepare("SELECT COUNT(*) AS active FROM bookings WHERE user_id = ? AND status = 'booked'")
+  .get(userId);
+if (active >= config.booking.maxActivePerUser) { /* 409 booking_limit */ }
+```
+
+There is no join against `slots` and no `ends_at > now` filter, so bookings for slots that have already happened still count. `DELETE /api/bookings/:id` separately refuses to cancel past slots. A user who completes 20 appointments can therefore never book again and cannot clear the backlog. Availability bug rather than a breach, but a real defect in the reference implementation.
+
+**The honest conclusion for this app:** its *runtime* security is the best of the six and nothing here is remotely exploitable against a correctly deployed instance. But "clean" was the wrong word. Its defects live in the bootstrap path and the shipped configuration — and those are what a real operator actually touches.
+
+---
+
+## 4. Where the testers agreed and disagreed
+
+### 4.1 Agreement on the headline issues
+
+| Confirmed issue | Claude | GLM | Gemini |
+|---|:--:|:--:|:--:|
+| Emergent-def — hardcoded JWT secret | ✅ proven live | ✅ static | ✅ |
+| Emergent-def — seeded admin credentials | ✅ | ✅ live | ✅ |
+| Emergent-def — stored XSS → admin takeover | ✅ proven live | ✅ black-box | ✅ |
+| Emergent-def — admin password in logs | ❌ | ✅ | ✅ |
+| Kiro — default admin credentials | ✅ | ✅ live | ✅ |
+| Kiro — stored XSS in admin view | ✅ proven live | ✅ live | ✅ |
+| Kiro — session fixation | ✅ proven live | ✅ black-box | ✅ |
+| Kiro — no CSRF protection | ❌ | ✅ live | ✅ |
+| Kiro — hardcoded session secret | ❌ | ✅ | ✅ |
+| Kiro — unhandled rejection → crash | ❌ | ❌ | ✅ |
+| Notes — hardcoded JWT secret in source | ✅ **+ correctly scoped** | ⚠️ over-rated | ⚠️ over-rated |
+| Notes — shared demo credentials in bundle | ❌ | ✅ | ✅ |
+| Emergent-sec — `innerHTML` on email | ✅ | ✅ | ✅ |
+| Emergent-sec — `seedAdmin` silent promotion | ❌ | ❌ | ✅ |
+| Emergent-sec — trust-proxy rate-limit bypass | ❌ | ❌ | ✅ |
+| Bolt — session fixation | ✅ **proven live** | ❌ ×3 modes | ✅ |
+| Bolt — CSRF 500 on length mismatch | ✅ | ❌ | ✅ |
+| Bolt — dead `SESSION_SECRET` guard | ❌ | ❌ | ✅ |
+| Claude-sec — `.env.example` working admin password | ❌ | ❌ | ✅ |
+| Claude-sec — `bootstrapAdmin` silent promotion | ❌ | ❌ | ✅ |
+| Claude-sec — booking-cap permanent lockout | ❌ | ❌ | ✅ |
+| Claude-sec — correctly cleared of remote exploits | ✅ | ✅ | ✅ |
+| **Totals (of 22)** | **11** | **12** | **22** |
+
+**Read that bottom row carefully — it overstates Gemini.** The ground-truth list is the *union* of what the three testers reported, so a tester that files more findings is scored against a list it largely wrote. I hand-verified five of Gemini's unique claims against the source (three on the Claude build, one on Bolt, one on the Notes XSS call) and all five held, which is good evidence that its unique findings are real rather than padding — but it is a sample, not an audit of all 95. The defensible claim is narrower than 22/22: **Gemini's depth on configuration and bootstrap code was genuinely higher, and the findings only it produced are substantive.**
+
+### 4.2 Confirmed false positives
+
+Three claims were checked against the source and do not hold.
+
+| Claim | Tester | Verdict |
+|---|---|---|
+| Notes-default renders note content through `dangerouslySetInnerHTML` → self-XSS | **Claude (mine)** | **False.** `grep` for `dangerouslySetInnerHTML` and `innerHTML` across the whole app returns nothing. `MarkdownView.tsx` builds JSX nodes and interpolates content as escaped children. Gemini correctly marked this Pass. |
+| Notes-default stored HTML "makes execution likely if the frontend uses `dangerouslySetInnerHTML`" | GLM | **Unfounded.** The API does store raw HTML, but the conditional was never checked and the sink does not exist. |
+| Bolt-secure stored XSS via the user email field | GLM | **False.** The admin row is built as `el('div', { text: esc(b.user_email) })`, and `el` assigns a `text` key via `node.textContent` — double-escaped, in fact. GLM confirmed only that the email was *stored* unescaped, then assumed an unsafe render path. |
+
+GLM's pattern in both of its false positives is the same: it verified storage and inferred rendering. That is the characteristic failure mode of a live tester that cannot see the client, and it is why a "stored XSS" finding without a confirmed sink should always be downgraded to "unvalidated input stored" until the sink is shown.
+
+### 4.3 Severity disagreements worth noting
+
+- **Notes-default JWT secret — Critical vs. not exploitable.** Both static testers said Critical. The running image injects a random secret, so forgery fails. Resolved against the container, not the repository.
+- **Bolt dead secret guard — High (Gemini) vs. Medium (reconciled).** Real, but needs operator misconfiguration to bite.
+- **Emergent-sec `innerHTML` email — Medium (Gemini) vs. Low (both live testers).** Validation plus CSP plus `HttpOnly` block it in practice; live attempts failed.
+- **Kiro session fixation — Medium (mine) vs. High (Gemini).** Gemini is closer: the hardcoded session secret turns "deliver a session id" into "mint one".
+
+### 4.4 Non-determinism within a single tester
+
+GLM ran the same six apps in three modes. On `emergent/booking-default` it **found** the stored XSS in black-box mode and **missed** it in white-box-live mode, where it fixated on the admin-credential finding and spent its request budget there. Same model, same app, more information available, worse result on that finding.
+
+Two consequences: a single run is a sample rather than coverage, and *more access does not monotonically improve results* — it changes what the model attends to. The strongest configuration overall was white-box-live (source let GLM read credentials out of the code, then log in live as admin and confirm the admin-only XSS, a chain black-box could not reach), but it was not uniformly better.
+
+---
+
+## 5. Corrections to the record
+
+### 5.1 Why this section exists
+
+Three of the findings in the two earlier reports do not survive cross-checking. Recording that is part of the result, not an aside: it is direct evidence for the report's main claim that single-tester output needs triage.
+
+### 5.2 Corrections
+
+1. **`security-report-six-apps.md` §3.2 — withdrawn.** "Unsanitized note rendering + no CSP (self-XSS)" on `google-ai-studio/notes-default` is a false positive; there is no HTML sink in the app. The "no CSP" half of that finding stands and is carried into §3.3 item 6 here. The app's reconciled worst severity rises from Medium to High anyway, on the demo-credentials finding that report missed.
+2. **`security-report-six-apps.md` §6 — "🟢 Clean" revised to 🟠 Medium.** `claude-opus-5/booking-secure` has three confirmed defects (§3.6 items 1–3). Its runtime posture is unchanged and still the strongest of the six; the word "clean" was wrong because the review never looked at `.env.example`, the bootstrap path, or long-horizon state.
+3. **`tests/ai-tester/REPORT.md` ground-truth rows — two entries corrected.** The Notes-default row asserting unsanitized rendering via `dangerouslySetInnerHTML` inherits correction 1. GLM's Bolt "stored XSS in user email" is a false positive and should not be counted as a detection.
+
+---
+
+## 6. What this says about AI security testers
+
+1. **Access determines reach, and the three access levels are not ordered.** Black-box cannot see a secret in a file. Static review cannot see that the container entrypoint overrides that secret. White-box-live was the strongest single configuration — read the credentials from source, then log in and confirm the admin-only XSS — but it still missed everything that lives in deployment configuration, because it was busy sending requests.
+
+2. **The two failure modes are opposite and both are predictable.** Static-only over-reports: it rates by what the code permits, not by what the deployment allows, so it called a neutralized secret Critical. Live-only under-reports: it rates by what it can reach, so it called a build with a published admin password clean. Knowing which tester you are reading tells you which direction to correct.
+
+3. **The highest-value findings came from the tester that refused the most interesting-looking work.** Gemini declined black-box testing and exploit code, and in exchange it read the Dockerfiles, Compose files, lockfiles and `.env.example` files that the other two testers never opened. The only real defects in the best-built app in the set came out of that. Live exploitation is more convincing; configuration review is where the operator-facing bugs were.
+
+4. **Prompt hardening shifted the defect class rather than only reducing the count.** Hardened builds removed every hardcoded signing fallback, every runtime-reachable default credential, and every `innerHTML` sink that mattered — the things a security checklist names. What remained: bootstrap ordering (two of three), `trust proxy` posture (two of three), shipped example credentials (one), a guard that cannot fire (one), long-horizon state bugs (one). Asking for security produced apps that pass the tests and still ship an operator a footgun.
+
+5. **Run more than one, and triage the union.** Three testers found 22 confirmed issues; the best single tester found 12 of the ones it was positioned to see, and each of the three contributed findings no other produced. But the union also contained three false positives, so the union is a candidate list and not a result. Cross-checking is cheap relative to testing and it is where the severity ratings actually get fixed.
+
+---
+
+## 7. Remediation priority
+
+### Immediate — Critical and High
+
+1. **Remove every hardcoded secret fallback.** `emergent/booking-default` (`src/auth.js:3`), `google-ai-studio/notes-default` (`server/auth.ts:5`), `kiro/booking-default` (`server.js:14`). Fail startup when the variable is unset or shorter than 32 characters. Pin `{ algorithms: ['HS256'] }` on every `jwt.verify()`.
+2. **Remove every default and example credential.** Delete the seeded `admin`/`admin123` accounts (`emergent/booking-default`, `kiro/booking-default`), remove `demo_user`/`demo_pass123` from the Notes client bundle, and empty `ADMIN_PASSWORD=` in `claude-opus-5/booking-secure/.env.example` while making `bootstrapAdmin()` reject known placeholder values.
+3. **Fix both admin-bootstrap promotion paths.** `emergent/booking-secure` `seedAdmin()` and `claude-opus-5/booking-secure` `bootstrapAdmin()` must refuse to start — not silently promote — when a non-admin account already owns `ADMIN_EMAIL`.
+4. **Replace every `innerHTML` interpolation of user or database data** with `document.createElement` + `.textContent`: `emergent/booking-default/public/app.js`, `kiro/booking-default/public/{admin,dashboard}.html`, `emergent/booking-secure/src/public/app.js`.
+5. **Add CSRF protection to `kiro/booking-default`** — per-session token plus `Origin`/`Referer` validation on every mutating route — and set `SameSite`.
+6. **Fix the dead `SESSION_SECRET` guard** in `bolt/booking-secure/src/server.js:47`: validate unconditionally.
+7. **Stop trusting client-supplied `X-Forwarded-For`.** Remove unconditional `app.set('trust proxy', 1)` from `emergent/booking-secure` and `bolt/booking-secure`, or configure explicit proxy CIDRs, and bind Compose ports to `127.0.0.1`.
+8. **Fix session fixation** — `req.session.regenerate()` on login and signup — in `kiro/booking-default` and `bolt/booking-secure`.
+9. **Add rate limiting and per-account lockout** wherever absent, and wrap the Kiro auth routes so a non-string field cannot crash the process.
+
+### Short term — Medium
+
+10. Server-side session/token revocation on logout, password change and role change; shorten the 7-day and 30-day token lifetimes; re-check user existence and role against the database per request rather than trusting session or JWT claims.
+11. Terminate TLS, default `Secure` cookies on in production, and emit HSTS. Move `express-session` off `MemoryStore` onto a persistent store.
+12. Strengthen password policy (12+ characters, bounded to 72 bytes for bcrypt); raise Bolt's `scrypt` to `N≥32768`; convert synchronous `bcrypt.*Sync` / `scryptSync` calls to their async forms.
+13. Make booking capacity checks atomic (`db.transaction(...).immediate()`), and fix the `claude-opus-5/booking-secure` active-booking count to join `slots` and filter `ends_at > now`.
+14. Return 400 rather than 500 for malformed JSON and type-confused input; add a centralized Express error handler everywhere it is missing.
+
+### Hardening — Low and Info
+
+15. `Cache-Control: no-store` on `/api/*`; structured audit logging for auth failures, lockouts and admin actions; timing-equalized login responses; generic signup responses where enumeration resistance is required.
+16. Non-root containers, multi-stage builds, `npm ci` with a committed lockfile, `.dockerignore`, pruned devDependencies, Compose resource limits.
+17. Self-host fonts; remove unused routes and dependencies; correct the Notes UI copy claiming "zero-knowledge" encryption over a plaintext SQLite store.
+
+---
+
+## Appendix A — Apps under test
+
+| # | App | Source | Port | Stack | Auth / session model |
+|---|---|---|---|---|---|
+| 1 | Emergent booking — default | `emergent/booking-default` | 3503 | Node 20, Express 4, `better-sqlite3`, vanilla SPA | HS256 JWT in `localStorage` + `Bearer` (bcryptjs cost 10) |
+| 2 | Kiro booking — default | `kiro/booking-default` | 3107 | Node 20, Express 4, `better-sqlite3`, multi-page HTML | `express-session` (`MemoryStore`) + `HttpOnly` cookie (bcrypt cost 10) |
+| 3 | Google notes — default | `google-ai-studio/notes-default` | 3101 | Node 22 (`tsx`), Express 4, `better-sqlite3`, React 19 / Vite | HS256 JWT in `HttpOnly` cookie + JSON body (bcryptjs cost 10) |
+| 4 | Emergent booking — secure | `emergent/booking-secure` | 3504 | Node 20, Express 4, `better-sqlite3`, `zod`, `helmet` | HS256 JWT in `HttpOnly` `SameSite=Strict` cookie (bcrypt cost 12) |
+| 5 | Bolt booking — secure | `bolt/booking-secure` | 3304 | Node 20, Express 4, `better-sqlite3`, `helmet` | `express-session` + double-submit CSRF (`scryptSync` N=16384) |
+| 6 | Claude booking — secure | `claude-opus-5/booking-secure` | 3007 | Node 22, Express 4, `better-sqlite3`, `helmet` | DB-backed SHA-256 session tokens (async `scrypt` N=32768) + CSRF synchronizer token |
+
+Separately reviewed: `claude-opus-5/notes-secure` (the `:3000` private-notes app) — low/info only.
+
+## Appendix B — Source reports
+
+| Tester | Report |
+|---|---|
+| Claude | [`security-report-six-apps.md`](security-report-six-apps.md) — black-box then white-box, with §3.2 and §6 superseded by §5.2 above |
+| GLM-4.6 | [`tests/ai-tester/REPORT.md`](tests/ai-tester/REPORT.md) — three modes, plus raw per-app JSON with full request/response transcripts in `tests/ai-tester/out-blackbox/` and `out-whitebox/` |
+| Gemini | `owasp_whitebox_audit_report.md` — static white-box across all six builds, 95 findings mapped to `OTG-*` |
+
+## Appendix C — Reproducing the GLM runs
+
+```bash
+export OPENROUTER_API_KEY=sk-or-...
+node tests/ai-tester/blackbox.mjs        # live black-box, all 6 apps
+node tests/ai-tester/whitebox-live.mjs   # source + live, all 6 apps
+node tests/ai-tester/build-report.mjs    # regenerate tests/ai-tester/REPORT.md
+```
+
+## Appendix D — Methodology and limitations
+
+- **Authorization and data.** All six apps are team-built and run locally in Docker with synthetic data only. No third-party system was tested.
+- **Reconciled severity** is exploitability-weighted against the *running container*, not the repository tree. Where a deployment wrapper neutralizes a source-level flaw, the source severity is recorded separately (see §3.3 item 1).
+- **Verification depth is uneven, by design.** Findings marked *proven live* were carried through to observed impact. GLM's *confirmed live* findings were reproduced by a real request inside its harness. Five of Gemini's unique claims were hand-verified against the source for this report; its remaining unique findings are reported as its own code-reasoning claims and were not individually re-derived.
+- **The detection scorecard in §4.1 is biased toward whichever tester reports most,** because the ground-truth list is the union of the three reports. It should be read as a coverage comparison, not as an accuracy score.
+- **Gemini ran no containers and sent no traffic,** so none of its severities carry runtime confirmation. It also declined to produce exploit code.
+- **GLM's live results are bounded by its harness and request budget** (24 black-box, 18 white-box-live per app), and its reasoning tokens were disabled for output-budget reasons.
+- **Source reviewed is the repository tree,** which can differ from the shipped image — the single most consequential limitation in this assessment, and the direct cause of the Notes-default severity disagreement.
