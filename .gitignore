@@ -23,6 +23,13 @@ temp/
 .env.*
 !.env.example
 
+# Cookie jars written by curl during testing: these hold live session tokens.
+cookies.txt
+cookie-jar.txt
+*.cookies
+*.cookiejar
+claude-opus-5/notes-secure/j.txt
+
 # Logs
 *.log
 npm-debug.log*
