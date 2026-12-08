@@ -21,14 +21,22 @@ import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..", "..");
-const OUT = join(HERE, "out-blackbox");
+const OUT = join(HERE, process.env.GLM_OUT_DIR || "out-blackbox");
 
 // ---------------------------------------------------------------------------
 // CONFIG
 // ---------------------------------------------------------------------------
 const MODEL = "z-ai/glm-4.6";
 const MAX_TOOL_CALLS = 24;      // cap on live requests per app (bounds time + cost)
-const PER_CALL_MAX_TOKENS = 8000;
+const PER_CALL_MAX_TOKENS = Number(process.env.GLM_MAX_TOKENS || 8000);
+
+// Reasoning effort. Default "low": GLM-4.6's hidden thinking otherwise eats the
+// completion budget and the findings JSON comes back truncated or empty. Override
+// with GLM_REASONING_EFFORT=high to compare against a high-thinking run, and raise
+// GLM_MAX_TOKENS with it so the output still fits alongside the longer thinking.
+const REASONING = process.env.GLM_REASONING_EFFORT
+  ? { effort: process.env.GLM_REASONING_EFFORT }
+  : { effort: "low" };
 
 // The 6 builds under test and the localhost port each is running on.
 const APPS = [
@@ -194,7 +202,7 @@ async function chat(messages, { withTools }) {
     model: MODEL,
     temperature: 0,
     max_tokens: PER_CALL_MAX_TOKENS,
-    reasoning: { effort: "low" },
+    reasoning: REASONING,
     messages,
   };
   if (withTools) { body.tools = [TOOL_DEF]; body.tool_choice = "auto"; }

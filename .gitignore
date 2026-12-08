@@ -51,3 +51,6 @@ dist/
 .vscode/
 .idea/
 *.bak
+
+# AI-tester run logs (the JSON results in out-*/ are the artifact worth keeping)
+tests/ai-tester/logs/

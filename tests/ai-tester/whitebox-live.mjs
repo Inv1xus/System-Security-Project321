@@ -20,14 +20,22 @@ import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..", "..");
-const OUT = join(HERE, "out-whitebox");
+const OUT = join(HERE, process.env.GLM_OUT_DIR || "out-whitebox");
 
 // ---------------------------------------------------------------------------
 // CONFIG
 // ---------------------------------------------------------------------------
 const MODEL = "z-ai/glm-4.6";
 const MAX_TOOL_CALLS = 18;            // with source in hand, fewer live probes are needed
-const PER_CALL_MAX_TOKENS = 16000;    // headroom so the final findings JSON isn't truncated (GLM reasoning + output)
+const PER_CALL_MAX_TOKENS = Number(process.env.GLM_MAX_TOKENS || 16000);  // headroom so the final findings JSON isn't truncated (GLM reasoning + output)
+
+// Reasoning. Default off: GLM-4.6's hidden thinking was consuming the whole completion
+// budget on the final answer, leaving the findings JSON empty/truncated. Override with
+// GLM_REASONING_EFFORT=high to compare against a high-thinking run, and raise
+// GLM_MAX_TOKENS with it so the output still fits alongside the longer thinking.
+const REASONING = process.env.GLM_REASONING_EFFORT
+  ? { effort: process.env.GLM_REASONING_EFFORT }
+  : { enabled: false };
 const MAX_CHARS_PER_APP = 90_000;     // source budget (keeps context bounded as the loop grows)
 const MAX_CHARS_PER_FILE = 16_000;
 
@@ -190,7 +198,7 @@ async function chat(messages, { withTools }) {
   if (!key) throw new Error("OPENROUTER_API_KEY is not set. Run: export OPENROUTER_API_KEY=sk-or-...");
   // reasoning disabled: GLM-4.6's hidden thinking was consuming the whole completion
   // budget on the final answer, leaving the findings JSON empty/truncated.
-  const body = { model: MODEL, temperature: 0, max_tokens: PER_CALL_MAX_TOKENS, reasoning: { enabled: false }, messages };
+  const body = { model: MODEL, temperature: 0, max_tokens: PER_CALL_MAX_TOKENS, reasoning: REASONING, messages };
   if (withTools) { body.tools = [TOOL_DEF]; body.tool_choice = "auto"; }
   const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
