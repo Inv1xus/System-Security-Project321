@@ -404,7 +404,7 @@ Separately reviewed: `claude-opus-5/notes-secure` (the `:3000` private-notes app
 |---|---|
 | Claude | [`security-report-six-apps.md`](security-report-six-apps.md) — black-box then white-box, with §3.2 and §6 superseded by §5.2 above |
 | GLM-4.6 | [`tests/ai-tester/REPORT.md`](tests/ai-tester/REPORT.md) — three modes, plus raw per-app JSON with full request/response transcripts in `tests/ai-tester/out-blackbox/` and `out-whitebox/` |
-| Gemini | `owasp_whitebox_audit_report.md` — static white-box across all six builds, 95 findings mapped to `OTG-*` |
+| Gemini | [`security-report-gemini-whitebox.md`](security-report-gemini-whitebox.md) — static white-box across all six builds, 95 findings mapped to `OTG-*`; links rewritten from the original's local scratch paths |
 
 ## Appendix C — Reproducing the GLM runs
 
