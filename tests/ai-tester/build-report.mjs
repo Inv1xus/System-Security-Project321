@@ -95,7 +95,7 @@ md += `| Item | Value |\n|---|---|\n`;
 md += `| Model | GLM-4.6 (\`${MODEL}\`) |\n`;
 md += `| API | OpenRouter (\`/api/v1/chat/completions\`) |\n`;
 md += `| Temperature | 0 |\n`;
-md += `| Reasoning | disabled (GLM's hidden "thinking" was consuming the output budget and returning empty results) |\n`;
+md += `| Reasoning | per mode: \`effort: "low"\` for static white-box and black-box, \`enabled: false\` for white-box-live (GLM's hidden "thinking" was consuming the output budget, truncating the findings JSON or returning empty results) |\n`;
 md += `| Live-testing tool | single \`http_request\` tool (method, path, headers, body, cookie controls) restricted to the app's own localhost port |\n`;
 md += `| Session handling | automatic cookie jar per app; \`omit_cookies\` / \`cookie_override\` for auth-bypass tests |\n`;
 md += `| Request budget | 24 requests/app (black-box), 18 requests/app (white-box-live) |\n`;
@@ -149,6 +149,7 @@ md += `## 8. Limitations\n\n`;
 md += `- GLM cannot act on a web app unaided; the live results depend on the agent harness and the per-app request budget.\n`;
 md += `- Findings are the model's claims. The "confirmed live" flag marks those GLM reproduced with a real request; the rest are code-reasoning and were not all independently verified for this report.\n`;
 md += `- The static white-box run used a reconstructed rubric, not the project prompt; it is shown only in the matrix.\n`;
+md += `- GLM ran at a lower reasoning budget than the other two testers in this project: low effort here, reasoning off for white-box-live, against high thinking for Claude 4.8 and Gemini 4 Hydrogen. Part of any detection gap is inference budget rather than model capability, and the two cannot be separated from these runs.\n`;
 md += `- Source reviewed is the repository tree, which can differ from the shipped Docker image (e.g. the Google-notes JWT secret is hardcoded in source but randomized in the running image).\n\n`;
 
 md += `## 9. Reproduce\n\n`;

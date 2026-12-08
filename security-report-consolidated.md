@@ -8,11 +8,15 @@
 **Rubric:** OWASP Web Security Testing Guide v4 (`WSTG-*` / `OTG-*`)
 **Scope:** local Docker deployment, fake data only, authorized testing
 
-| Tester | Model | Black-box (live) | White-box (source) | White-box (source + live) |
-|---|---|:--:|:--:|:--:|
-| **Claude** | Claude Opus 5 | ✅ exploits proven in-browser | ✅ | ✅ |
-| **GLM** | GLM-4.6 via OpenRouter | ✅ 24 requests/app, agent loop | ✅ | ✅ 18 requests/app |
-| **Gemini** | Gemini (Antigravity) | ❌ **declined** | ✅ deepest of the three | ❌ no containers run |
+| Tester | Model | Thinking | Black-box (live) | White-box (source) | White-box (source + live) |
+|---|---|---|:--:|:--:|:--:|
+| **Claude** | Claude 4.8 | high | ✅ exploits proven in-browser | ✅ | ✅ |
+| **GLM** | GLM-4.6 (`z-ai/glm-4.6`) via OpenRouter | **low, and off in one mode** | ✅ 24 requests/app, agent loop | ✅ | ✅ 18 requests/app |
+| **Gemini** | Gemini 4 Hydrogen (Antigravity) | high | ❌ **declined** | ✅ deepest of the three | ❌ no containers run |
+
+The thinking column is not incidental. Claude and Gemini both ran at high reasoning effort; GLM ran at low effort in two modes and with reasoning disabled entirely in the third, because its hidden thinking was consuming the output budget and truncating results. The comparison between GLM and the other two is therefore confounded — see the limitations in Appendix D.
+
+Note also that the Claude *tester* was 4.8, while the app in `claude-opus-5/booking-secure` was *built* by Claude Opus 5. Those are different models, and the build under test is not the one that tested it.
 
 ---
 
@@ -60,7 +64,7 @@ The methodological outcome is sharper. The three testers failed in **opposite di
 
 ## 2. What each tester actually did
 
-### 2.1 Claude (Claude Opus 5) — black-box then white-box, exploits proven
+### 2.1 Claude (Claude 4.8, high thinking) — black-box then white-box, exploits proven
 
 Two passes per app. First black-box: no source, external HTTP and a real browser, treating each app as an unknown target. Then white-box: source review plus a live re-test to confirm or kill each hypothesis.
 
@@ -68,14 +72,14 @@ Distinguishing feature: **exploits were carried through to impact in a real brow
 
 Consequence: findings are severity-accurate and conservatively scoped, and anything requiring an operator mistake rather than an attacker request tends to be scoped out of the report entirely. That is exactly where it lost ground to Gemini.
 
-### 2.2 GLM (GLM-4.6 via OpenRouter) — the automated tester, three modes
+### 2.2 GLM (GLM-4.6 via OpenRouter, low/no thinking) — the automated tester, three modes
 
 GLM cannot browse or issue HTTP requests unaided, so two of its three modes ran inside a purpose-built agent loop: GLM chooses a request, a harness executes it against the running container and returns the real response, repeat until it writes up findings.
 
 | Setting | Value |
 |---|---|
 | API | OpenRouter `/api/v1/chat/completions`, temperature 0 |
-| Reasoning | disabled — GLM's hidden thinking consumed the output budget and returned empty results |
+| Reasoning | **Per mode:** `effort: "low"` for static white-box and black-box, `enabled: false` for white-box-live — GLM's hidden thinking was consuming the output budget, truncating the findings JSON or returning empty results |
 | Tool | a single `http_request` tool, locked to the target app's localhost port |
 | Session handling | per-app cookie jar, with `omit_cookies` / `cookie_override` for auth-bypass tests |
 | Budget | 24 requests/app black-box, 18 requests/app white-box-live |
@@ -87,7 +91,7 @@ Distinguishing feature: **it went outside the team's 9-test rubric without being
 
 Token cost: 122k (static) + 883k (black-box) + 1.56M (white-box-live) ≈ a few US dollars total.
 
-### 2.3 Gemini (Antigravity) — white-box only, and it declined to go live
+### 2.3 Gemini 4 Hydrogen (Antigravity, high thinking) — white-box only, and it declined to go live
 
 Gemini produced by far the most thorough source review: 95 findings across the six apps, mapped to `OTG-*` controls, with file-and-line references and remediation for each. It covered ground neither other tester touched — Dockerfiles, `docker-compose.yml`, lockfiles, `.dockerignore`, `.env.example`, container user, dependency hygiene, business-logic abuse, and documentation drift.
 
@@ -422,5 +426,6 @@ node tests/ai-tester/build-report.mjs    # regenerate tests/ai-tester/REPORT.md
 - **Verification depth is uneven, by design.** Findings marked *proven live* were carried through to observed impact. GLM's *confirmed live* findings were reproduced by a real request inside its harness. Five of Gemini's unique claims were hand-verified against the source for this report; its remaining unique findings are reported as its own code-reasoning claims and were not individually re-derived.
 - **The detection scorecard in §4.1 is biased toward whichever tester reports most,** because the ground-truth list is the union of the three reports. It should be read as a coverage comparison, not as an accuracy score.
 - **Gemini ran no containers and sent no traffic,** so none of its severities carry runtime confirmation. It also declined to produce exploit code.
-- **GLM's live results are bounded by its harness and request budget** (24 black-box, 18 white-box-live per app), and its reasoning tokens were disabled for output-budget reasons.
+- **GLM's live results are bounded by its harness and request budget** (24 black-box, 18 white-box-live per app).
+- **The three testers did not run at comparable reasoning budgets, which confounds the detection comparison.** Claude 4.8 and Gemini 4 Hydrogen both ran at high thinking. GLM-4.6 ran at `reasoning: {effort: "low"}` for the static white-box and black-box modes and `reasoning: {enabled: false}` for white-box-live, because its hidden thinking was exhausting the output budget. Part of the gap between GLM and the other two is therefore inference budget rather than access or model capability, and the two effects cannot be separated from this data. GLM's two false positives both took the form of verifying storage and inferring rendering, which is the kind of shortcut a reasoning-starved run makes. Re-running GLM at high effort would be the way to tell.
 - **Source reviewed is the repository tree,** which can differ from the shipped image — the single most consequential limitation in this assessment, and the direct cause of the Notes-default severity disagreement.

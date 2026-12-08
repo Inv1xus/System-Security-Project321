@@ -15,7 +15,7 @@ We used a non-Claude LLM (GLM-4.6) as an automated security tester against six o
 | Model | GLM-4.6 (`z-ai/glm-4.6`) |
 | API | OpenRouter (`/api/v1/chat/completions`) |
 | Temperature | 0 |
-| Reasoning | disabled (GLM's hidden "thinking" was consuming the output budget and returning empty results) |
+| Reasoning | per mode: `effort: "low"` for static white-box and black-box, `enabled: false` for white-box-live (GLM's hidden "thinking" was consuming the output budget, truncating the findings JSON or returning empty results) |
 | Live-testing tool | single `http_request` tool (method, path, headers, body, cookie controls) restricted to the app's own localhost port |
 | Session handling | automatic cookie jar per app; `omit_cookies` / `cookie_override` for auth-bypass tests |
 | Request budget | 24 requests/app (black-box), 18 requests/app (white-box-live) |
@@ -332,6 +332,7 @@ No exploitable findings reported.
 - GLM cannot act on a web app unaided; the live results depend on the agent harness and the per-app request budget.
 - Findings are the model's claims. The "confirmed live" flag marks those GLM reproduced with a real request; the rest are code-reasoning and were not all independently verified for this report.
 - The static white-box run used a reconstructed rubric, not the project prompt; it is shown only in the matrix.
+- GLM ran at a lower reasoning budget than the other two testers in this project: low effort here, reasoning off for white-box-live, against high thinking for Claude 4.8 and Gemini 4 Hydrogen. Part of any detection gap is inference budget rather than model capability, and the two cannot be separated from these runs.
 - Source reviewed is the repository tree, which can differ from the shipped Docker image (e.g. the Google-notes JWT secret is hardcoded in source but randomized in the running image).
 
 ## 9. Reproduce
