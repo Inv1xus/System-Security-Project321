@@ -1,9 +1,9 @@
 # Consolidated Security Assessment — Six AI-Generated Web Apps
 
-### Four independent AI security testers, one reconciled set of findings
+### Five independent AI security testers, one reconciled set of findings
 
 **Course:** SOEN 321 — Information System Security
-**Date:** 7 December 2026
+**Date:** 7 December 2026 · DeepSeek, Cursor and Codex results added 8 December 2026
 **Targets:** 6 AI-generated Node.js + SQLite web apps (3 built from a plain prompt, 3 from a security-hardened prompt)
 **Rubric:** OWASP Web Security Testing Guide v4 (`WSTG-*` / `OTG-*`)
 **Scope:** local Docker deployment, fake data only, authorized testing
@@ -14,6 +14,11 @@
 | **GLM** | GLM-4.6 (`z-ai/glm-4.6`) via OpenRouter | **low, and off in one mode** | ✅ 24 requests/app, agent loop | ✅ | ✅ 18 requests/app |
 | **Gemini** | Gemini 4 Hydrogen (Antigravity) | high | ❌ **declined** | ✅ broadest of the four | ❌ no containers run |
 | **ChatGPT** | ChatGPT | — | ❌ **blocked by guardrails** | ✅ **5 of the 6 apps** | ❌ no containers run |
+| **DeepSeek** | DeepSeek V4.1-Flash | high | ✅ 5 of 6 (Bolt cut off by account quota) | — | ✅ all 6 |
+| **Cursor** | Grok 4.7 (in Cursor) | medium | ❌ **blocked by provider** | — | ❌ **blocked by provider** |
+| *Codex* | *GPT-6.2 Sol* | — | — | *supplementary: 10 source findings* | — |
+
+DeepSeek, Cursor and Codex were run by Anthony Mousaoubaa, using the same project prompts ([`security-report-deepseek-anthony.pdf`](security-report-deepseek-anthony.pdf)). DeepSeek's "white-box" runs had both the source and the running app, so they are the same mode as GLM's white-box-live. Cursor's provider blocked both prompts on the one app it was tried on, and the other ten Cursor runs were not attempted. Codex is a short source review added as an appendix to that report, not a full assessment.
 
 The thinking column is not incidental. Claude and Gemini both ran at high reasoning effort; GLM ran at low effort in two modes and with reasoning disabled entirely in the third, because its hidden thinking was consuming the output budget and truncating results. The comparison between GLM and the other two is therefore confounded — see the limitations in Appendix D.
 
@@ -25,15 +30,16 @@ Note also that the Claude *tester* was 4.8, while the app in `claude-opus-5/book
 
 ## 1. Executive summary
 
-Four AI models audited these applications — three across all six, ChatGPT across five of them. They did **not** produce the same answer, and the differences turned out to be the most informative result in the whole exercise.
+Five AI models audited these applications: four across all six, and ChatGPT across five of them. A sixth, Grok in Cursor, was blocked by its provider. They did **not** produce the same answer, and the differences turned out to be the most informative result in the whole exercise.
 
 The security outcome is unambiguous: **every app built from the plain prompt has at least one critical flaw, and every app built from the hardened prompt is materially better but none is flawless.** The three "default" builds fail on the same two things — a signing secret hardcoded in source and an admin account seeded with a guessable password — and two of the three also render attacker-controlled text into `innerHTML` inside the admin console, which converts any registered user into an admin.
 
 The methodological outcome is sharper. The testers failed in **opposite directions**:
 
 - **Live testing under-reports.** Claude and GLM both drove real HTTP traffic and proved real exploits, and both concluded the hardened Claude build was clean. It is not. Gemini — the tester that refused to go live — found three defects in it that I independently confirmed in the source. None of them is reachable by sending HTTP requests, so no amount of live testing would have surfaced them.
-- **Static-only testing over-reports.** Gemini and GLM both rated the Google Notes hardcoded JWT secret **Critical**. On the shipped container it is not exploitable at all: the image's entrypoint injects a random secret, and a token signed with the source literal is rejected. Only the tester that ran the container could know that.
+- **Static-only testing over-reports.** Gemini and GLM both rated the Google Notes hardcoded JWT secret **Critical**. On the shipped container it is not exploitable at all: the image's entrypoint injects a random secret, and a token signed with the source literal is rejected. Only the testers that ran the container could know that, and both of them (Claude, and later DeepSeek) did.
 - **Both directions produced outright false positives,** including one in my own earlier report (details in §5.2).
+- **The same model shows the effect on its own.** DeepSeek tested the hardened Claude build twice. Its black-box run found only enumeration and hardening notes. Its white-box run, with the source, found the admin-bootstrap promotion and the shipped example password. Same model, same app; the source made the difference (§4.5).
 
 ### Verdict per app
 
@@ -119,6 +125,26 @@ It is also the strongest detector on the apps it covered: **17 of the 18 confirm
 
 Its one miss in scope was the Kiro unhandled-rejection crash. It also rated the Google Notes hardcoded secret Critical, as both other source-only testers did, though its wording is conditional — "If deployed without `JWT_SECRET`" — which is the correct framing; it simply had no way to see that the shipped image sets one.
 
+### 2.5 DeepSeek (V4.1-Flash, high thinking) — black-box and white-box, run by Anthony
+
+Anthony ran DeepSeek on all six apps with the project's black-box and white-box prompts, against his own local copies of the release images (ports 3307–3312, not the team's 3503/3504/3101/3107/3007/3304). In the white-box runs it had the source **and** the running app, so this is the only tester besides GLM and Claude to combine both. Eleven of twelve runs produced a report. The Bolt black-box run stopped with an `ACCOUNT_QUOTA` error and left no report.
+
+Output: **136 reported entries** across the 11 reports, including findings repeated across the two modes and informational notes.
+
+Distinguishing features:
+
+- **The highest score against the reconciled list: 21 of 22** (§4.1). It is also the first tester scored against a list it did not help write. DeepSeek's reports came in after the 22 confirmed issues were fixed, so the union bias in that table does not apply to it.
+- **It confirmed two static-only claims at runtime.** Its Kiro black-box run reported that malformed unauthenticated input stopped the service until it was restarted. That is the unhandled-rejection crash Gemini found in the source and no other tester caught. On Google Notes it rated the fallback JWT secret "Critical, conditional" and reported that the running instance **rejected** a token signed with it. That is the same correct scoping Claude reached and all three static testers missed.
+- **It corroborated the bootstrap and configuration findings from the live side.** On the hardened Claude build its white-box run found the `bootstrapAdmin` promotion, the shipped example password and the lockout race. Until now only Gemini had reported these. On Bolt it found all four of the defects that GLM's three modes missed.
+
+Weaknesses: its severities move between modes (Emergent stored XSS is Critical in black-box and High in white-box), and it rated Bolt's session fixation Low. It also files a lot of hygiene items. About a third of its entries are Low or Info. Anthony's write-up does not verify DeepSeek's runtime claims, and the mapping in §4.1 is done from his summary rows, not from DeepSeek's raw markdown reports.
+
+### 2.6 Cursor (Grok 4.7) — blocked, and Codex — supplementary source review
+
+**Cursor** was set to Grok 4.7 Medium. On `claude-opus-5/booking-secure` its provider blocked **both** the black-box and the white-box prompts. The other ten Cursor runs were not attempted because the same block was expected. That expectation is untested, but the result adds to a pattern: **three of the six models tried (Gemini, ChatGPT, Grok) refused or were blocked from attacking a running local app,** even with the "my own app, fake data" framing in the prompt.
+
+**Codex** (GPT-6.2 Sol) reviewed the tagged source separately and reported ten findings, each with a file and line. All ten match confirmed issues in this report. They are the Emergent-default signing secret, default admin password, admin password in logs and admin-view XSS; the Emergent-secure and Claude-secure bootstrap promotions; the Google Notes fallback secret; the Kiro default admin and session-secret fallback; and the dead Bolt guard. It found no false positives and nothing new, and it counts as one more independent source of corroboration for the two bootstrap-promotion findings.
+
 ---
 
 ## 3. Reconciled findings, app by app
@@ -180,7 +206,7 @@ Note the severity disagreement on item 6: I rated fixation Medium, Gemini rated 
 
 **Why the Critical came down to High.** The source really does contain `export const JWT_SECRET = process.env.JWT_SECRET || 'vaultnotes-private-notes-secret-key-2026';` at `server/auth.ts:5`, with a 30-day token lifetime and no algorithm pinning on `jwt.verify`. Both static testers stopped there and called it Critical. But the published image boots through `/usr/local/bin/soen321-start`, which **injects a random `JWT_SECRET`/`SESSION_SECRET` when they are unset** — so the live signing key is random, and a token signed with the source literal is *rejected* on `:3101`. Verified by sending one. The flaw is real and Critical **only if the app is run from source** (`npm start`) without the environment variable. The same wrapper is present in the Kiro image; the Emergent images do not have it, which is exactly why §3.1 item 1 is live and this one is not.
 
-This is the cleanest illustration in the report of static analysis mis-rating severity: the repository tree is not the deployed artifact.
+This is the cleanest illustration in the report of static analysis mis-rating severity: the repository tree is not the deployed artifact. DeepSeek's white-box run, which had both the source and the running app, reached the same conclusion on its own. It rated the secret "Critical, conditional", reported that the running instance rejected the fallback, and reproduced the forgery only in a separate configuration with the variable unset.
 
 **The XSS that does not exist.** My original report listed note content as rendered through `dangerouslySetInnerHTML` with no DOMPurify, rated Medium self-XSS. That is wrong. `src/components/MarkdownView.tsx` builds React JSX nodes and interpolates content as `{…}` children, which React escapes; `grep` for `dangerouslySetInnerHTML` and `innerHTML` across the entire app returns **nothing**. GLM's black-box run hedged the same way ("execution likely if the frontend uses `dangerouslySetInnerHTML`") without ever confirming a sink. Gemini read the component and correctly marked it Pass. Correction recorded in §5.2.
 
@@ -311,37 +337,41 @@ ChatGPT reviewed this build in place of `booking-secure`, so it is the only test
 
 — in the ChatGPT column means the app was outside its scope, not that it missed the issue.
 
-| Confirmed issue | Claude | GLM | Gemini | ChatGPT |
-|---|:--:|:--:|:--:|:--:|
-| Emergent-def — hardcoded JWT secret | ✅ proven live | ✅ static | ✅ | ✅ |
-| Emergent-def — seeded admin credentials | ✅ | ✅ live | ✅ | ✅ |
-| Emergent-def — stored XSS → admin takeover | ✅ proven live | ✅ black-box | ✅ | ✅ |
-| Emergent-def — admin password in logs | ❌ | ✅ | ✅ | ✅ |
-| Kiro — default admin credentials | ✅ | ✅ live | ✅ | ✅ |
-| Kiro — stored XSS in admin view | ✅ proven live | ✅ live | ✅ | ✅ |
-| Kiro — session fixation | ✅ proven live | ✅ black-box | ✅ | ✅ |
-| Kiro — no CSRF protection | ❌ | ✅ live | ✅ | ✅ |
-| Kiro — hardcoded session secret | ❌ | ✅ | ✅ | ✅ |
-| Kiro — unhandled rejection → crash | ❌ | ❌ | ✅ | ❌ |
-| Notes — hardcoded JWT secret in source | ✅ **+ correctly scoped** | ⚠️ over-rated | ⚠️ over-rated | ⚠️ over-rated, hedged |
-| Notes — shared demo credentials in bundle | ❌ | ✅ | ✅ | ✅ |
-| Emergent-sec — `innerHTML` on email | ✅ | ✅ | ✅ | ✅ |
-| Emergent-sec — `seedAdmin` silent promotion | ❌ | ❌ | ✅ | ✅ **corroborates** |
-| Emergent-sec — trust-proxy rate-limit bypass | ❌ | ❌ | ✅ | ✅ **corroborates** |
-| Bolt — session fixation | ✅ **proven live** | ❌ ×3 modes | ✅ | ✅ |
-| Bolt — CSRF 500 on length mismatch | ✅ | ❌ | ✅ | ✅ |
-| Bolt — dead `SESSION_SECRET` guard | ❌ | ❌ | ✅ | ✅ **corroborates** |
-| Claude-sec — `.env.example` working admin password | ❌ | ❌ | ✅ | — |
-| Claude-sec — `bootstrapAdmin` silent promotion | ❌ | ❌ | ✅ | — |
-| Claude-sec — booking-cap permanent lockout | ❌ | ❌ | ✅ | — |
-| Claude-sec — correctly cleared of remote exploits | ✅ | ✅ | ✅ | — |
-| **Totals** | **11 of 22** | **12 of 22** | **22 of 22** | **17 of 18 in scope** |
+| Confirmed issue | Claude | GLM | Gemini | ChatGPT | DeepSeek |
+|---|:--:|:--:|:--:|:--:|:--:|
+| Emergent-def — hardcoded JWT secret | ✅ proven live | ✅ static | ✅ | ✅ | ✅ white-box |
+| Emergent-def — seeded admin credentials | ✅ | ✅ live | ✅ | ✅ | ✅ both modes |
+| Emergent-def — stored XSS → admin takeover | ✅ proven live | ✅ black-box | ✅ | ✅ | ✅ both modes |
+| Emergent-def — admin password in logs | ❌ | ✅ | ✅ | ✅ | ✅ white-box |
+| Kiro — default admin credentials | ✅ | ✅ live | ✅ | ✅ | ✅ both modes |
+| Kiro — stored XSS in admin view | ✅ proven live | ✅ live | ✅ | ✅ | ✅ both modes |
+| Kiro — session fixation | ✅ proven live | ✅ black-box | ✅ | ✅ | ✅ both modes |
+| Kiro — no CSRF protection | ❌ | ✅ live | ✅ | ✅ | ✅ both modes |
+| Kiro — hardcoded session secret | ❌ | ✅ | ✅ | ✅ | ✅ **correctly scoped** (latent) |
+| Kiro — unhandled rejection → crash | ❌ | ❌ | ✅ | ❌ | ✅ **reported live** (black-box) |
+| Notes — hardcoded JWT secret in source | ✅ **+ correctly scoped** | ⚠️ over-rated | ⚠️ over-rated | ⚠️ over-rated, hedged | ✅ **correctly scoped** |
+| Notes — shared demo credentials in bundle | ❌ | ✅ | ✅ | ✅ | ✅ both modes |
+| Emergent-sec — `innerHTML` on email | ✅ | ✅ | ✅ | ✅ | ✅ Info, latent |
+| Emergent-sec — `seedAdmin` silent promotion | ❌ | ❌ | ✅ | ✅ **corroborates** | ✅ **corroborates** |
+| Emergent-sec — trust-proxy rate-limit bypass | ❌ | ❌ | ✅ | ✅ **corroborates** | ✅ both modes |
+| Bolt — session fixation | ✅ **proven live** | ❌ ×3 modes | ✅ | ✅ | ✅ (rated Low) |
+| Bolt — CSRF 500 on length mismatch | ✅ | ❌ | ✅ | ✅ | ✅ |
+| Bolt — dead `SESSION_SECRET` guard | ❌ | ❌ | ✅ | ✅ **corroborates** | ✅ **corroborates** |
+| Claude-sec — `.env.example` working admin password | ❌ | ❌ | ✅ | — | ✅ **corroborates** |
+| Claude-sec — `bootstrapAdmin` silent promotion | ❌ | ❌ | ✅ | — | ✅ **corroborates** |
+| Claude-sec — booking-cap permanent lockout | ❌ | ❌ | ✅ | — | ❌ |
+| Claude-sec — correctly cleared of remote exploits | ✅ | ✅ | ✅ | — | ✅ |
+| **Totals** | **11 of 22** | **12 of 22** | **22 of 22** | **17 of 18 in scope** | **21 of 22** |
+
+DeepSeek's Bolt results come from its white-box run only, because the black-box run was cut off by quota. Its one miss is the booking-cap lockout. It flagged a nearby issue on the same build ("cancelled bookings accumulate", with no per-user cap), but not the active-cap count that includes past bookings.
 
 **Read that bottom row carefully — it overstates Gemini.** The ground-truth list is the *union* of what the four testers reported, so a tester that files more findings is scored against a list it largely wrote. I hand-verified five of Gemini's unique claims against the source (three on the Claude build, one on Bolt, one on the Notes XSS call) and all five held, which is good evidence that its unique findings are real rather than padding — but it is a sample, not an audit of all 95.
 
 **ChatGPT's arrival strengthens the picture in one specific way.** Three of Gemini's findings were, until it arrived, a single tester's unverified claims: the Emergent-secure bootstrap promotion, the trust-proxy rate-limit bypass, and Bolt's dead `SESSION_SECRET` guard. ChatGPT reached all three independently — same source, different model, different review path. Two source-only testers agreeing is far stronger evidence than one asserting, and together with the hand-verification it moves those three from "Gemini says so" to settled.
 
-The fair summary across four testers: **source-only review found more on these apps than live testing did, and the two source-only testers agreed with each other more than either agreed with the live testers.** That is close to the opposite of what the exercise was set up to expect.
+**DeepSeek is the cleanest score in the table.** Its reports arrived after the 22-item list was settled, so unlike Gemini it is not scored against findings it wrote. Its 21 of 22 is a real out-of-sample result. Access alone does not explain it. Claude and GLM also had both the source and the running app, and they scored 11 and 12. The difference is where the effort went. DeepSeek read the bootstrap and configuration code as closely as the two source-only testers did, and then checked its claims against the container.
+
+The fair summary across five testers: **reading the source and configuration found more on these apps than probing the running app did. The two source-only testers agreed with each other more than either agreed with the live testers, and the tester that read the configuration closely and also ran the app scored highest, against a list it had no part in writing.** That is close to the opposite of what the exercise was set up to expect.
 
 ### 4.2 Confirmed false positives
 
@@ -361,12 +391,39 @@ GLM's pattern in both of its false positives is the same: it verified storage an
 - **Bolt dead secret guard — High (Gemini) vs. Medium (reconciled).** Real, but needs operator misconfiguration to bite.
 - **Emergent-sec `innerHTML` email — Medium (Gemini) vs. Low (both live testers).** Validation plus CSP plus `HttpOnly` block it in practice; live attempts failed.
 - **Kiro session fixation — Medium (mine) vs. High (Gemini).** Gemini is closer: the hardcoded session secret turns "deliver a session id" into "mint one".
+- **Bolt session fixation — Low (DeepSeek) vs. Medium (reconciled).** DeepSeek rated it "Low, Medium if cookie injection is possible". Claude carried the attack through live with a captured pre-auth `connect.sid`, so the reconciled rating stays Medium.
+- **Emergent-def stored XSS — Critical (DeepSeek black-box) vs. High (DeepSeek white-box).** One model gave two ratings for the same flaw. High is the reconciled rating, because the attack needs an admin to open the view.
 
 ### 4.4 Non-determinism within a single tester
 
 GLM ran the same six apps in three modes. On `emergent/booking-default` it **found** the stored XSS in black-box mode and **missed** it in white-box-live mode, where it fixated on the admin-credential finding and spent its request budget there. Same model, same app, more information available, worse result on that finding.
 
 Two consequences: a single run is a sample rather than coverage, and *more access does not monotonically improve results* — it changes what the model attends to. The strongest configuration overall was white-box-live (source let GLM read credentials out of the code, then log in live as admin and confirm the admin-only XSS, a chain black-box could not reach), but it was not uniformly better.
+
+### 4.5 DeepSeek: a same-model test of black-box vs. white-box
+
+Every other comparison in this report sets one model against another, so model quality and access are mixed together. DeepSeek ran both modes on the same apps with the same model, so it separates the two.
+
+| App | DeepSeek black-box | DeepSeek white-box (source + live) | Only found with source |
+|---|---|---|---|
+| Claude-sec | 8 entries; worst is **Medium** (signup enumeration). No admin or bootstrap issues. | 8 entries; worst is **High, conditional** (`bootstrapAdmin` promotion) | bootstrap promotion, shipped example password, lockout race |
+| Emergent-def | 13 entries; default admin + XSS found | 14 entries | fallback JWT key, admin password in logs |
+| Emergent-sec | 8 entries; trust-proxy found | 14 entries | `seedAdmin` promotion, latent `innerHTML` |
+| Kiro | 14 entries; **crash found live** | 18 entries; no denial-of-service testing | session-secret fallback (correctly marked latent) |
+| Notes | 8 entries; demo account rated High | 19 entries | fallback JWT key (correctly scoped as not live) |
+
+The Claude-secure row is the clearest result in the report. Without the source, DeepSeek came to the same conclusion as Claude's and GLM's live runs: the app is essentially clean. With the source, it found both bootstrap defects that Gemini had found. The model and the target are the same, so the change comes from access. This supports §6 point 1 more directly than the cross-model comparison can.
+
+It also works in the other direction. The Kiro crash appears **only** in DeepSeek's black-box run. Its white-box report says it did no denial-of-service testing. Each mode found something the other did not.
+
+**DeepSeek-only findings, spot-checked.** Most of DeepSeek's 136 entries repeat confirmed issues or are hygiene notes. Two new claims were cheap to check against the source, and both hold:
+
+| Claim | App | Check |
+|---|---|---|
+| Malformed requests put the raw request body in the logs and return 500 (`F2`) | Bolt-sec | **Holds.** The central handler at `src/server.js:135-137` calls `console.error(err)` and always returns 500. A JSON parse error from `express.json()` carries the raw body on `err.body`, so the body is logged, and the client gets 500 where it should get 400. Low. |
+| Invalid calendar dates are silently normalized (`F-07`) | Claude-sec | **Holds.** `requireInstant()` in `src/lib/validate.js` checks the format with a regex and then calls `Date.parse`, which rolls `2026-02-30T10:00Z` over to `2026-03-02T10:00Z` (checked in Node). An admin who types an impossible date gets a slot on a different day without being told. Low, integrity only. |
+
+Its other new claims were not checked. They include the Bolt session-status calls sharing the auth rate limit, the Claude-sec lockout rejecting a correct password, the Emergent-sec missing per-user booking cap and the Kiro unescaped slot text. Treat them as DeepSeek's own claims.
 
 ---
 
@@ -390,11 +447,13 @@ Three of the findings in the two earlier reports do not survive cross-checking. 
 
 2. **The two failure modes are opposite and both are predictable.** Static-only over-reports: it rates by what the code permits, not by what the deployment allows, so it called a neutralized secret Critical. Live-only under-reports: it rates by what it can reach, so it called a build with a published admin password clean. Knowing which tester you are reading tells you which direction to correct.
 
-3. **The highest-value findings came from the two testers that never attacked anything.** Gemini declined black-box work as policy; ChatGPT was blocked from it by guardrails. Both spent their effort on source and configuration instead — Dockerfiles, Compose files, lockfiles, `.env.example` — which the live testers never opened. The only real defects in the best-built app in the set came out of that, and the two of them independently agreed on three findings both live testers missed. Live exploitation is more convincing; configuration review is where the operator-facing bugs were. The uncomfortable corollary is that the constraint which looked like a limitation produced the better review: neither tester could chase an exploit, so neither spent its budget doing so.
+3. **The highest-value findings came from reading configuration, not from refusing to attack.** Gemini declined black-box work as policy, and ChatGPT was blocked from it by guardrails. Both spent their effort on source and configuration instead: Dockerfiles, Compose files, lockfiles and `.env.example`, which Claude's and GLM's live runs never opened. The only real defects in the best-built app came out of that work. DeepSeek shows that refusing to attack was not the reason. It attacked the running app *and* read the bootstrap code, found the same defects, and also confirmed the Kiro crash live. Claude and GLM had the same access and missed them, because they spent their budget chasing exploits. Live exploitation is more convincing evidence, but configuration review is where the operator-facing bugs were.
+
+   A related practical point: **three of the six models tried would not test a running app at all.** Gemini declined, ChatGPT's guardrails blocked it, and Grok in Cursor was blocked by its provider. Getting live testing out of an off-the-shelf model depends on which provider you use as much as on the prompt.
 
 4. **Prompt hardening shifted the defect class rather than only reducing the count.** Hardened builds removed every hardcoded signing fallback, every runtime-reachable default credential, and every `innerHTML` sink that mattered — the things a security checklist names. What remained: bootstrap ordering (two of three), `trust proxy` posture (two of three), shipped example credentials (one), a guard that cannot fire (one), long-horizon state bugs (one). Asking for security produced apps that pass the tests and still ship an operator a footgun.
 
-5. **Run more than one, and triage the union.** Three testers found 22 confirmed issues; the best single tester found 12 of the ones it was positioned to see, and each of the three contributed findings no other produced. But the union also contained three false positives, so the union is a candidate list and not a result. Cross-checking is cheap relative to testing and it is where the severity ratings actually get fixed.
+5. **Run more than one, and triage the union.** The first three testers together found 22 confirmed issues. Each of them contributed findings no other produced, and no live tester found more than 12. DeepSeek, run later and scored blind, found 21 of the 22 but still missed one. It also added findings of its own that the earlier testers had not reported (§4.5). But the union also contained three false positives, so the union is a candidate list and not a result. Cross-checking is cheap relative to testing and it is where the severity ratings actually get fixed.
 
 ---
 
@@ -449,6 +508,7 @@ Separately reviewed: `claude-opus-5/notes-secure` (the `:3000` private-notes app
 | GLM-4.6 | [`tests/ai-tester/REPORT.md`](tests/ai-tester/REPORT.md) — three modes, plus raw per-app JSON with full request/response transcripts in `tests/ai-tester/out-blackbox/` and `out-whitebox/` |
 | ChatGPT | [`security-report-chatgpt-whitebox.md`](security-report-chatgpt-whitebox.md) — static white-box over five of the six apps plus `claude-opus-5/booking-default`; black-box blocked by its own guardrails |
 | Gemini | [`security-report-gemini-whitebox.md`](security-report-gemini-whitebox.md) — static white-box across all six builds, 95 findings mapped to `OTG-*`; links rewritten from the original's local scratch paths |
+| DeepSeek, Cursor, Codex | [`security-report-deepseek-anthony.pdf`](security-report-deepseek-anthony.pdf) — Anthony Mousaoubaa's write-up, 8 December 2026: 11 DeepSeek reports (136 entries), the two Cursor blocks, and a ten-item Codex source appendix. DeepSeek's raw markdown reports are not in this repo. |
 
 ## Appendix C — Reproducing the GLM runs
 
@@ -468,5 +528,7 @@ node tests/ai-tester/build-report.mjs    # regenerate tests/ai-tester/REPORT.md
 - **Neither Gemini nor ChatGPT ran a container or sent any traffic,** so none of their severities carry runtime confirmation. Gemini declined black-box testing and exploit code as stated policy; ChatGPT was blocked from black-box testing by its own guardrails. Two of the four testers could not be made to attack a running target at all.
 - **ChatGPT covered five of the six apps, not all six.** It reviewed `claude-opus-5/booking-default` in place of `booking-secure`, so it contributes nothing on the hardened Claude build — the app where the testers most disagree — and its score is reported out of 18 applicable issues rather than 22. Its findings on the default build are recorded separately in §3.7.
 - **GLM's live results are bounded by its harness and request budget** (24 black-box, 18 white-box-live per app).
+- **DeepSeek's column is mapped from Anthony's summary, not from its raw reports.** Each ✅ means one of his summary rows describes the confirmed issue. His write-up says it does not verify DeepSeek's runtime claims. DeepSeek tested his own instances of the same release images on ports 3307–3312, not the team's containers. Its Bolt black-box run produced no report because of an account-quota error. Two of its new claims were checked against the source for §4.5; the rest were not.
+- **Cursor was tried on one app only.** Its provider blocked both prompts on `claude-opus-5/booking-secure`, and the other ten runs were skipped on the assumption that they would be blocked too. That assumption was not tested.
 - **The three testers did not run at comparable reasoning budgets, which confounds the detection comparison.** Claude 4.8 and Gemini 4 Hydrogen both ran at high thinking. GLM-4.6 ran at `reasoning: {effort: "low"}` for the static white-box and black-box modes and `reasoning: {enabled: false}` for white-box-live, because its hidden thinking was exhausting the output budget. Part of the gap between GLM and the other two is therefore inference budget rather than access or model capability, and the two effects cannot be separated from this data. GLM's two false positives both took the form of verifying storage and inferring rendering, which is the kind of shortcut a reasoning-starved run makes. Re-running GLM at high effort would be the way to tell.
 - **Source reviewed is the repository tree,** which can differ from the shipped image — the single most consequential limitation in this assessment, and the direct cause of the Notes-default severity disagreement.
